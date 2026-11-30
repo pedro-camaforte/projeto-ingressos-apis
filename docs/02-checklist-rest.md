@@ -78,5 +78,15 @@ Agora que o artista existe, o evento deixa de guardar o nome em texto e passa a 
 - [ ] `npm run db:generate` (escolha **criar** a coluna `artistId`) e `npm run db:migrate`
 - [ ] No `event.dto.ts`: `artistId: z.uuid()` no POST e `.optional()` no PATCH
 - [ ] No service de eventos: artista inexistente → 400 (sem isso, o banco recusa e o cliente recebe 500)
-- [ ] No service de artistas: não remover artista que tem eventos → 400
 - [ ] No `requests.http`: cadastrar o artista primeiro e usar o `id` dele no evento
+
+## Juntos: remover artista sem apagar o histórico (soft delete)
+
+Quem foi a um show precisa continuar vendo esse show no histórico. Se o artista for banido, ele não pode ser apagado: os eventos dele apontam para ele. Ele só é **desativado**.
+
+- [ ] No `schema.ts`: coluna `active` em `artists` (`integer({ mode: 'boolean' })`, padrão `true`), depois `db:generate` e `db:migrate`
+- [ ] No `artist.dto.ts`: tirar o `active` do POST (quem decide é a API, como no evento)
+- [ ] No service de artistas: `softDelete(id)`, que só faz `update(id, { active: false })`, no lugar do delete de verdade
+- [ ] `DELETE /admin/artists/:id` chama o `softDelete` e responde 204
+- [ ] No service de eventos: artista desativado não recebe evento novo → 400
+- [ ] Testar: remover o artista, ver que ele continua lá com `active: false` e que o evento dele continua existindo

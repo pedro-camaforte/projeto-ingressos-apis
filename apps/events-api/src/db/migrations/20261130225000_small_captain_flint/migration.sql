@@ -1,0 +1,1 @@
+ALTER TABLE `artists` ADD `active` integer DEFAULT true NOT NULL;

@@ -16,6 +16,7 @@ export const artistsTable = sqliteTable('artists', {
   id: text().primaryKey().$defaultFn(() => randomUUIDv7()),
   name: text().notNull(),
   genre: text().notNull(),
+  active: integer('active', { mode: 'boolean' }).notNull().default(true),
   registeredAt: text().notNull().$defaultFn(() => new Date().toISOString()),
 })
 
@@ -25,7 +26,7 @@ export const eventsTable = sqliteTable('events', {
   id: text().primaryKey().$defaultFn(() => randomUUIDv7()),
   slug: text().notNull().unique(),
   name: text().notNull(),
-  artist: text().notNull(),
+  artistId: text().notNull().references(() => artistsTable.id),
   city: text().notNull(),
   date: text().notNull(),
   active: integer('active', { mode: 'boolean' }).notNull().default(true),

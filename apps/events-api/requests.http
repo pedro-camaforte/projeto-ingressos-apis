@@ -10,25 +10,66 @@ Content-Type: application/json
     "password": "sua-senha"
 }
 
+### ─────────── Artistas (admin, privado) ───────────
+### O evento aponta para um artista: cadastre o artista primeiro.
+
+### Cadastra um artista: 201 + Location
+# @name createArtist
+POST {{baseUrl}}/admin/artists
+Content-Type: application/json
+
+{
+    "name": "Whindersson Nunes",
+    "genre": "humor"
+}
+
+### O id sai da resposta do cadastro (rode o POST acima primeiro)
+@artistId = {{createArtist.response.body.$.id}}
+
+### Lista os artistas
+GET {{baseUrl}}/admin/artists
+
+### Mostra um artista
+GET {{baseUrl}}/admin/artists/{{artistId}}
+
+### Muda o gênero
+PATCH {{baseUrl}}/admin/artists/{{artistId}}
+Content-Type: application/json
+
+{
+    "genre": "stand-up"
+}
+
 ### ─────────── Eventos (admin, privado: precisa do cookie do login) ───────────
 
 ### Lista os eventos
 GET {{baseUrl}}/admin/events
 
-### Cadastra um evento: 201 + Location
+### Cadastra um evento do artista acima: 201 + Location
 # @name createEvent
 POST {{baseUrl}}/admin/events
 Content-Type: application/json
 
 {
     "name": "Whindersson Nunes em São Paulo",
-    "artist": "Whindersson Nunes",
+    "artistId": "{{artistId}}",
     "city": "São Paulo",
     "date": "2026-08-15T21:00:00-03:00"
 }
 
 ### O id sai da resposta do cadastro (rode o POST acima primeiro)
 @eventId = {{createEvent.response.body.$.id}}
+
+### Artista que não existe: 400
+POST {{baseUrl}}/admin/events
+Content-Type: application/json
+
+{
+    "name": "Show sem artista",
+    "artistId": "0199d2a4-0000-7000-8000-000000000000",
+    "city": "São Paulo",
+    "date": "2026-08-15T21:00:00-03:00"
+}
 
 ### Mostra um evento
 GET {{baseUrl}}/admin/events/{{eventId}}
@@ -52,6 +93,25 @@ GET {{baseUrl}}/events
 
 ### Mostra um evento pelo slug (com Cache-Control)
 GET {{baseUrl}}/events/whindersson-nunes-em-sao-paulo
+
+### ─────────── Remoções ───────────
+
+### Remove o artista: 204. Não apaga, só desativa (o evento continua no histórico)
+DELETE {{baseUrl}}/admin/artists/{{artistId}}
+
+### O artista continua lá, com active: false
+GET {{baseUrl}}/admin/artists/{{artistId}}
+
+### Evento novo com artista desativado: 400
+POST {{baseUrl}}/admin/events
+Content-Type: application/json
+
+{
+    "name": "Whindersson Nunes no Rio",
+    "artistId": "{{artistId}}",
+    "city": "Rio de Janeiro",
+    "date": "2026-09-10T21:00:00-03:00"
+}
 
 ### Remove o evento: 204
 DELETE {{baseUrl}}/admin/events/{{eventId}}
