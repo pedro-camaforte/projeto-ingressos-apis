@@ -1,0 +1,57 @@
+@baseUrl = http://localhost:3000
+
+### Login da Carla (admin): o JWT (24h) volta no Set-Cookie auth-token.
+### O REST Client guarda o cookie e manda sozinho nos próximos pedidos.
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+    "email": "carla@ingressos.com.br",
+    "password": "sua-senha"
+}
+
+### ─────────── Eventos (admin, privado: precisa do cookie do login) ───────────
+
+### Lista os eventos
+GET {{baseUrl}}/admin/events
+
+### Cadastra um evento: 201 + Location
+# @name createEvent
+POST {{baseUrl}}/admin/events
+Content-Type: application/json
+
+{
+    "name": "Whindersson Nunes em São Paulo",
+    "artist": "Whindersson Nunes",
+    "city": "São Paulo",
+    "date": "2026-08-15T21:00:00-03:00"
+}
+
+### O id sai da resposta do cadastro (rode o POST acima primeiro)
+@eventId = {{createEvent.response.body.$.id}}
+
+### Mostra um evento
+GET {{baseUrl}}/admin/events/{{eventId}}
+
+### Desativa o evento
+PATCH {{baseUrl}}/admin/events/{{eventId}}
+Content-Type: application/json
+
+{
+    "active": false
+}
+
+### Cookie inválido: 401
+GET {{baseUrl}}/admin/events
+Cookie: auth-token=invalido
+
+### ─────────── Público (sem login) ───────────
+
+### Lista os eventos ativos
+GET {{baseUrl}}/events
+
+### Mostra um evento pelo slug (com Cache-Control)
+GET {{baseUrl}}/events/whindersson-nunes-em-sao-paulo
+
+### Remove o evento: 204
+DELETE {{baseUrl}}/admin/events/{{eventId}}

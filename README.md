@@ -1,0 +1,165 @@
+# Plataforma de Ingressos
+
+Projeto do curso **Comunicação e Design de APIs**. Ao longo do curso, construímos uma plataforma de venda de ingressos para shows, uma peça por aula, usando REST, gRPC, GraphQL e mensageria.
+
+Quem usa a plataforma:
+
+- **Ana** compra pelo app no celular.
+- **Bruno** compra pelo site.
+- **Carla** é admin da plataforma: cadastra e mantém os eventos.
+
+## O que você precisa
+
+| Ferramenta | Versão | Para quê |
+| ---------- | ------ | -------- |
+| Node.js    | 26 (LTS) ou mais nova | rodar o projeto |
+| npm        | vem junto com o Node | instalar os pacotes |
+| Git        | qualquer uma recente | clonar o repositório |
+
+TypeScript **não** precisa ser instalado na máquina: ele vem como pacote do projeto (passo 4).
+
+## 1. Instalar o Node.js
+
+Primeiro, veja se você já tem:
+
+```bash
+node -v
+```
+
+Se aparecer `v26.x.x` ou maior, pule para o passo 2. Se aparecer um número menor, ou "command not found", instale como explicado abaixo.
+
+### macOS e Linux (recomendado: nvm)
+
+O [nvm](https://github.com/nvm-sh/nvm) deixa você ter várias versões do Node e trocar entre elas.
+
+```bash
+curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.3/install.sh | bash
+```
+
+Feche e abra o terminal de novo. Depois:
+
+```bash
+nvm install 26
+nvm use 26
+```
+
+> Dentro da pasta do projeto, basta rodar `nvm use`: o arquivo `.nvmrc` já diz qual versão usar.
+
+### Windows
+
+Opção 1: baixe o instalador **LTS** em [nodejs.org](https://nodejs.org) e siga o assistente.
+
+Opção 2: use o [nvm-windows](https://github.com/coreybutler/nvm-windows/releases) e depois rode:
+
+```powershell
+nvm install 26
+nvm use 26
+```
+
+### Conferir
+
+```bash
+node -v   # v26.x.x
+npm -v    # 11.x ou maior
+```
+
+## 2. Clonar o repositório
+
+```bash
+git clone <URL-DO-REPOSITORIO>
+cd projeto-ingressos-apis
+```
+
+## 3. Instalar os pacotes
+
+Usamos o **npm**, que já vem com o Node.
+
+```bash
+npm install
+```
+
+Esse comando lê o `package.json` e baixa tudo para a pasta `node_modules/`, inclusive o TypeScript.
+
+> Prefere Yarn ou pnpm? Funciona (`yarn` ou `pnpm install`), mas as aulas usam npm. O arquivo de travamento de versões é o `package-lock.json`.
+
+## 4. Como o projeto está organizado
+
+O repositório é um **monorepo**: vários serviços na mesma pasta, cada um em `apps/`. O `npm install` da raiz instala as dependências de todos (recurso de *workspaces* do npm).
+
+```text
+projeto-ingressos-apis/
+├── apps/
+│   ├── events-api/        API de eventos: REST para a Carla (admin) e, depois, GraphQL para o público
+│   │   ├── src/
+│   │   │   ├── db/        conexão com o SQLite (Drizzle), tabelas e migrations/
+│   │   │   ├── auth/      login (JWT no cookie auth-token) e o hook authenticate das rotas privadas
+│   │   │   ├── events/    controllers (admin e público), service (regras) e dtos/ (formatos de entrada e saída)
+│   │   │   ├── artists/   mesma estrutura, para os artistas (exercício da Aula 2)
+│   │   │   ├── errors/    erros HTTP (400, 401, 404, 500)
+│   │   │   ├── utils/     funções auxiliares (slugify, cookies)
+│   │   │   ├── graphql/   (aula de GraphQL)
+│   │   │   └── index.ts   sobe o servidor Fastify
+│   │   ├── drizzle.config.ts
+│   │   └── requests.http  pedidos para testar no VS Code (extensão REST Client)
+│   └── tickets-service/   (aula de gRPC) serviço de ingressos disponíveis
+├── proto/                 (aula de gRPC) contratos .proto, usados por quem chama e por quem responde
+├── docs/                  decisões de design de cada aula (contratos, checklists)
+└── package.json           workspaces e scripts da raiz
+```
+
+| Arquivo / pacote | Papel |
+| ---------------- | ----- |
+| `typescript`     | o compilador (`tsc`): confere os tipos e gera JavaScript em `dist/` |
+| `tsx`            | roda arquivos `.ts` direto, sem compilar antes (usado no dia a dia) |
+| `fastify`        | servidor HTTP: rotas, validação e plugins |
+| `drizzle-orm` + `better-sqlite3` | acesso ao banco SQLite com tipos do TypeScript |
+| `drizzle-kit`    | gera as migrações a partir de `src/db/schema.ts` e aplica no banco |
+| `zod` + `fastify-type-provider-zod` | validação dos pedidos, com os tipos saindo do schema |
+| `@fastify/swagger` + `@fastify/swagger-ui` | documentação OpenAPI gerada dos schemas, na página `/docs` |
+| `jose` | cria e confere os tokens JWT |
+
+## 5. Rodar o projeto
+
+Na raiz do repositório:
+
+| Comando              | O que faz |
+| -------------------- | --------- |
+| `npm run db:migrate` | aplica as migrações pendentes (cria as tabelas na primeira vez) |
+| `npm run db:seed` | cria a usuária admin (Carla: `carla@ingressos.com.br` / `sua-senha`) |
+| `npm run db:generate` | gera uma migração nova depois de mudar o `schema.ts` |
+| `npm run dev:events` | sobe a API de eventos em `http://localhost:3000` e reinicia sozinha a cada alteração |
+| `npm run typecheck`  | confere os tipos de todos os apps |
+
+Antes da primeira vez, crie o arquivo de configuração (segredo do JWT e `COOKIE_SECURE`):
+
+```bash
+cp apps/events-api/.env.example apps/events-api/.env
+```
+
+Teste agora:
+
+```bash
+npm run db:migrate
+npm run db:seed
+npm run dev:events
+```
+
+Abra `http://localhost:3000/docs`: é a documentação da API (Swagger). Para parar, use `Ctrl + C`.
+
+As rotas de admin (`/admin/...`) pedem login. Instale a extensão **REST Client** no VS Code, abra `apps/events-api/requests.http` e rode o pedido de login primeiro: a extensão guarda o cookie `auth-token` e manda nos pedidos seguintes.
+
+> Começando a Aula 2? O código de eventos e o Swagger ainda não existem, então o servidor sobe só com o login. Siga o [checklist da aula](docs/02-checklist-rest.md).
+
+## Andamento do curso
+
+| Aula | Tema | O que entra no projeto |
+| ---- | ---- | ---------------------- |
+| 1 | REST | [contrato REST v1 de eventos](docs/01-contrato-rest-v1.md) (desenho) |
+| 2 | Prática REST | `apps/events-api`: API REST de eventos com Fastify, SQLite e Swagger ([checklist](docs/02-checklist-rest.md)). Tags `aula-02-inicio` e `aula-02-fim` |
+| 3 | gRPC | (a definir) |
+| 4 | Prática gRPC | `apps/tickets-service` + `proto/` (planejado) |
+| 5 | GraphQL | (a definir) |
+| 6 | Prática GraphQL | `apps/events-api/src/graphql` (planejado) |
+| 7 | Síncrono × assíncrono | (a definir) |
+
+As aulas dos módulos 2 e 3 entram nesta tabela conforme forem acontecendo.
