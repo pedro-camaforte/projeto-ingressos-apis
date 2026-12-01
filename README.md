@@ -103,7 +103,6 @@ projeto-ingressos-apis/
 │   │   └── requests.http  pedidos para testar no VS Code (extensão REST Client)
 │   └── bad-events-api/    a mesma API de eventos com rotas fora do REST, só para comparar (não copie)
 ├── proto/                 (aula de gRPC) contratos .proto, usados por quem chama e por quem responde
-├── docs/                  decisões de design (contrato REST)
 └── package.json           workspaces e scripts da raiz
 ```
 
@@ -155,7 +154,7 @@ As rotas de admin (`/admin/...`) pedem login. Instale a extensão **REST Client*
 
 | Aula | Tema | O que entra no projeto |
 | ---- | ---- | ---------------------- |
-| 1 | REST | [contrato REST v1 de eventos](docs/01-contrato-rest-v1.md) (desenho) |
+| 1 | REST | (só conceito) |
 | 2 | Prática REST | `apps/events-api`: API REST de eventos com Fastify, SQLite e Swagger e `apps/bad-events-api` para comparar |
 | 3 | gRPC | (a definir) |
 | 4 | Prática gRPC | `proto/` + serviço a definir |

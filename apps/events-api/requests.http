@@ -25,6 +25,7 @@ Content-Type: application/json
 
 ### O id sai da resposta do cadastro (rode o POST acima primeiro)
 @artistId = {{createArtist.response.body.$.id}}
+# 01a22948-4674-71df-9515-ecd3a0dc2270
 
 ### Lista os artistas
 GET {{baseUrl}}/admin/artists

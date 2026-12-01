@@ -34,7 +34,7 @@ O projeto já vem pronto: nas aulas, o professor passa pelos arquivos e explica 
 ## O projeto
 
 - **Stack:** TypeScript, Node 26, Fastify 5, SQLite com Drizzle ORM (1.0), zod 4, npm workspaces.
-- **Pastas:** `apps/events-api` (API REST), `apps/bad-events-api` (o contraexemplo), `docs/` (contrato REST), `proto/` (aulas de gRPC).
+- **Pastas:** `apps/events-api` (API REST), `apps/bad-events-api` (o contraexemplo), `proto/` (aulas de gRPC).
 - **Ingressos:** a tabela `tickets` (evento, comprador, preço em centavos) ainda não tem rotas. Ingresso não tem CRUD: ele nasce na compra, que entra em outra aula.
 - **Camadas:** controller (plugin Fastify) → service (regras, recebe o `db`) → Drizzle.
 - **Comandos da raiz:** `npm run dev:events`, `npm run dev:bad`, `npm run db:generate`, `npm run db:migrate`, `npm run db:seed`, `npm run typecheck`.
