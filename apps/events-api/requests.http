@@ -71,8 +71,21 @@ Content-Type: application/json
     "date": "2026-08-15T21:00:00-03:00"
 }
 
+### Cadastro sem o nome: 400
+POST {{baseUrl}}/admin/events
+Content-Type: application/json
+
+{
+    "artistId": "{{artistId}}",
+    "city": "São Paulo",
+    "date": "2026-08-15T21:00:00-03:00"
+}
+
 ### Mostra um evento
 GET {{baseUrl}}/admin/events/{{eventId}}
+
+### Evento que não existe: 404
+GET {{baseUrl}}/admin/events/0199d2a4-0000-7000-8000-000000000000
 
 ### Desativa o evento
 PATCH {{baseUrl}}/admin/events/{{eventId}}

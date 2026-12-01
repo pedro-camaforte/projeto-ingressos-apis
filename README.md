@@ -91,19 +91,19 @@ projeto-ingressos-apis/
 ├── apps/
 │   ├── events-api/        API de eventos: REST para a Carla (admin) e, depois, GraphQL para o público
 │   │   ├── src/
-│   │   │   ├── db/        conexão com o SQLite (Drizzle), tabelas e migrations/
+│   │   │   ├── db/        conexão com o SQLite (Drizzle), tabelas (eventos, artistas, ingressos, usuários) e migrations/
 │   │   │   ├── auth/      login (JWT no cookie auth-token) e o hook authenticate das rotas privadas
 │   │   │   ├── events/    controllers (admin e público), service (regras) e dtos/ (formatos de entrada e saída)
-│   │   │   ├── artists/   mesma estrutura, para os artistas (exercício da Aula 2)
+│   │   │   ├── artists/   mesma estrutura, para os artistas
 │   │   │   ├── errors/    erros HTTP (400, 401, 404, 500)
 │   │   │   ├── utils/     funções auxiliares (slugify, cookies)
 │   │   │   ├── graphql/   (aula de GraphQL)
 │   │   │   └── index.ts   sobe o servidor Fastify
 │   │   ├── drizzle.config.ts
 │   │   └── requests.http  pedidos para testar no VS Code (extensão REST Client)
-│   └── tickets-service/   (aula de gRPC) serviço de ingressos disponíveis
+│   └── bad-events-api/    a mesma API de eventos com rotas fora do REST, só para comparar (não copie)
 ├── proto/                 (aula de gRPC) contratos .proto, usados por quem chama e por quem responde
-├── docs/                  decisões de design de cada aula (contratos, checklists)
+├── docs/                  decisões de design (contrato REST)
 └── package.json           workspaces e scripts da raiz
 ```
 
@@ -128,6 +128,7 @@ Na raiz do repositório:
 | `npm run db:seed` | cria a usuária admin (Carla: `carla@ingressos.com.br` / `sua-senha`) |
 | `npm run db:generate` | gera uma migração nova depois de mudar o `schema.ts` |
 | `npm run dev:events` | sobe a API de eventos em `http://localhost:3000` e reinicia sozinha a cada alteração |
+| `npm run dev:bad` | sobe a API sem padrão em `http://localhost:3001`, para comparar |
 | `npm run typecheck`  | confere os tipos de todos os apps |
 
 Antes da primeira vez, crie o arquivo de configuração (segredo do JWT e `COOKIE_SECURE`):
@@ -148,16 +149,16 @@ Abra `http://localhost:3000/docs`: é a documentação da API (Swagger). Para pa
 
 As rotas de admin (`/admin/...`) pedem login. Instale a extensão **REST Client** no VS Code, abra `apps/events-api/requests.http` e rode o pedido de login primeiro: a extensão guarda o cookie `auth-token` e manda nos pedidos seguintes.
 
-> Começando a Aula 2? O código de eventos e o Swagger ainda não existem, então o servidor sobe só com o login. Siga o [checklist da aula](docs/02-checklist-rest.md).
+> A `bad-events-api` (porta 3001) usa o mesmo banco e as mesmas regras da `events-api`, mas com rotas que não seguem o REST. Rode os dois `requests.http` lado a lado para comparar.
 
 ## Andamento do curso
 
 | Aula | Tema | O que entra no projeto |
 | ---- | ---- | ---------------------- |
 | 1 | REST | [contrato REST v1 de eventos](docs/01-contrato-rest-v1.md) (desenho) |
-| 2 | Prática REST | `apps/events-api`: API REST de eventos com Fastify, SQLite e Swagger ([checklist](docs/02-checklist-rest.md)). Tags `aula-02-inicio` e `aula-02-fim` |
+| 2 | Prática REST | `apps/events-api`: API REST de eventos com Fastify, SQLite e Swagger e `apps/bad-events-api` para comparar |
 | 3 | gRPC | (a definir) |
-| 4 | Prática gRPC | `apps/tickets-service` + `proto/` (planejado) |
+| 4 | Prática gRPC | `proto/` + serviço a definir |
 | 5 | GraphQL | (a definir) |
 | 6 | Prática GraphQL | `apps/events-api/src/graphql` (planejado) |
 | 7 | Síncrono × assíncrono | (a definir) |

@@ -34,3 +34,14 @@ export const eventsTable = sqliteTable('events', {
 
 export type Event = typeof eventsTable.$inferSelect
 export type NewEvent = typeof eventsTable.$inferInsert
+
+// Ingresso comprado: de qual evento e de quem. Ainda sem rotas: ele nasce na compra.
+export const ticketsTable = sqliteTable('tickets', {
+  id: text().primaryKey().$defaultFn(() => randomUUIDv7()),
+  eventId: text().notNull().references(() => eventsTable.id),
+  userId: text().notNull().references(() => usersTable.id),
+  price: integer().notNull(), // em centavos: R$ 150,00 = 15000
+  purchasedAt: text().notNull().$defaultFn(() => new Date().toISOString()),
+})
+
+export type Ticket = typeof ticketsTable.$inferSelect

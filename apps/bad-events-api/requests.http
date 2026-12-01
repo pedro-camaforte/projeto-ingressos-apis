@@ -1,0 +1,111 @@
+@baseUrl = http://localhost:3001
+
+### Login (igual ao da events-api)
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+    "email": "carla@ingressos.com.br",
+    "password": "sua-senha"
+}
+
+### ─────────── Dev 2: artistas ───────────
+
+### PUT para criar
+# @name createArtist
+PUT {{baseUrl}}/artista_novo
+Content-Type: application/json
+
+{
+    "name": "Whindersson Nunes",
+    "genre": "humor"
+}
+
+### O id sai da resposta do cadastro (rode o PUT acima primeiro)
+@artistId = {{createArtist.response.body.$.data.id}}
+
+### O verbo vai no endereço
+GET {{baseUrl}}/Artistas/Listar
+
+### ─────────── Dev 1: eventos ───────────
+
+### POST para cadastrar
+# @name createEvent
+POST {{baseUrl}}/cadastrarEvento
+Content-Type: application/json
+
+{
+    "name": "Whindersson Nunes em São Paulo",
+    "artistId": "{{artistId}}",
+    "city": "São Paulo",
+    "date": "2026-08-15T21:00:00-03:00"
+}
+
+@eventId = {{createEvent.response.body.$.evento.id}}
+
+### POST para buscar
+POST {{baseUrl}}/buscarEventos
+
+### O id vai num cabeçalho
+POST {{baseUrl}}/buscarEventoPorId
+id: {{eventId}}
+
+### Evento que não existe: 200, com o erro escondido no corpo
+POST {{baseUrl}}/buscarEventoPorId
+id: 0199d2a4-0000-7000-8000-000000000000
+
+### Cadastro sem o nome: 200 também
+POST {{baseUrl}}/cadastrarEvento
+Content-Type: application/json
+
+{
+    "artistId": "{{artistId}}",
+    "city": "São Paulo",
+    "date": "2026-08-15T21:00:00-03:00"
+}
+
+### Mais um endpoint para cada jeito de buscar
+POST {{baseUrl}}/buscarEventoPorNome
+Content-Type: application/json
+
+{
+    "name": "Whindersson Nunes em São Paulo"
+}
+
+### Atualizar: o id vai junto no corpo
+POST {{baseUrl}}/atualizarEvento
+Content-Type: application/json
+
+{
+    "id": "{{eventId}}",
+    "city": "Rio de Janeiro"
+}
+
+### Página pública: POST, então nenhum cache guarda a resposta
+POST {{baseUrl}}/verEvento
+Content-Type: application/json
+
+{
+    "slug": "whindersson-nunes-em-sao-paulo"
+}
+
+### Desativar: mais um endpoint
+POST {{baseUrl}}/desativarEventoAgora
+Content-Type: application/json
+
+{
+    "id": "{{eventId}}"
+}
+
+### Apagar
+POST {{baseUrl}}/apagarEvento
+Content-Type: application/json
+
+{
+    "id": "{{eventId}}"
+}
+
+### ─────────── Dev 2 de novo ───────────
+
+### Um GET que remove o artista. Um link, um robô de busca ou o cache do navegador já dispara.
+GET {{baseUrl}}/removeArtist?id={{artistId}}
