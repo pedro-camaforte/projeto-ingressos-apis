@@ -1,0 +1,12 @@
+{
+  "name": "venues-bench-client",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "bench": "node bench.ts"
+  },
+  "dependencies": {
+    "@grpc/grpc-js": "^1.14.7",
+    "@grpc/proto-loader": "^0.8.1"
+  }
+}

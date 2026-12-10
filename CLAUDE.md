@@ -34,8 +34,9 @@ O projeto já vem pronto: nas aulas, o professor passa pelos arquivos e explica 
 ## O projeto
 
 - **Stack:** TypeScript, Node 26, Fastify 5, SQLite com Drizzle ORM (1.0), zod 4, npm workspaces.
-- **Pastas:** `apps/events-api` (API REST), `apps/bad-events-api` (o contraexemplo), `proto/` (aulas de gRPC).
+- **Pastas:** `apps/events-api` (API REST), `apps/bad-events-api` (o contraexemplo), `apps/venues-service` (serviço de locais, gRPC), `proto/` (contratos .proto).
+- **gRPC:** o `.proto` fica em `proto/`; o código gerado vai para `src/gen/` dos dois apps (`npm run proto:generate`, configurado em `buf.gen.yaml`). Nunca edite `src/gen/` à mão: mude o `.proto` e gere de novo. O mapa de assentos (`GET /events/:slug/seats`) precisa do `venues-service` no ar (`npm run dev:venues`).
 - **Ingressos:** a tabela `tickets` (evento, comprador, preço em centavos) ainda não tem rotas. Ingresso não tem CRUD: ele nasce na compra, que entra em outra aula.
 - **Camadas:** controller (plugin Fastify) → service (regras, recebe o `db`) → Drizzle.
-- **Comandos da raiz:** `npm run dev:events`, `npm run dev:bad`, `npm run db:generate`, `npm run db:migrate`, `npm run db:seed`, `npm run typecheck`.
+- **Comandos da raiz:** `npm run dev:events`, `npm run dev:bad`, `npm run dev:venues`, `npm run proto:generate`, `npm run db:generate`, `npm run db:migrate`, `npm run db:seed`, `npm run typecheck`.
 - **Drizzle:** está na versão 1.0. Consulte a documentação atual em orm.drizzle.team antes de sugerir código, porque a sintaxe mudou em relação à 0.x.

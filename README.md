@@ -95,14 +95,25 @@ projeto-ingressos-apis/
 │   │   │   ├── auth/      login (JWT no cookie auth-token) e o hook authenticate das rotas privadas
 │   │   │   ├── events/    controllers (admin e público), service (regras) e dtos/ (formatos de entrada e saída)
 │   │   │   ├── artists/   mesma estrutura, para os artistas
-│   │   │   ├── errors/    erros HTTP (400, 401, 404, 500)
+│   │   │   ├── errors/    erros HTTP (400, 401, 404, 500, 503, 504)
+│   │   │   ├── venues/    cliente gRPC do venues-service e o formato do layout (dtos/)
+│   │   │   ├── pagination/ ?page e ?limit das listas do admin, e o formato da resposta paginada
+│   │   │   ├── gen/       código gerado a partir de proto/venues.proto (não edite)
 │   │   │   ├── utils/     funções auxiliares (slugify, cookies)
 │   │   │   ├── graphql/   (aula de GraphQL)
 │   │   │   └── index.ts   sobe o servidor Fastify
 │   │   ├── drizzle.config.ts
 │   │   └── requests.http  pedidos para testar no VS Code (extensão REST Client)
-│   └── bad-events-api/    a mesma API de eventos com rotas fora do REST, só para comparar (não copie)
-├── proto/                 (aula de gRPC) contratos .proto, usados por quem chama e por quem responde
+│   ├── bad-events-api/    a mesma API de eventos com rotas fora do REST, só para comparar (não copie)
+│   └── venues-service/    serviço de locais (gRPC): o layout de assentos de cada local
+│       └── src/
+│           ├── gen/                código gerado a partir de proto/venues.proto (não edite)
+│           ├── layouts.ts          os locais e os layouts, em memória (ids UUID v7 fixos)
+│           ├── venues.handlers.ts  implementa o GetVenue e o GetLayout do .proto
+│           └── index.ts            sobe o servidor gRPC
+├── proto/                 contratos .proto, usados por quem chama e por quem responde
+├── buf.gen.yaml           diz para onde vai o código gerado a partir do proto/
+├── benchmarks/            teste REST × gRPC da aula de gRPC (precisa de Go, fora do fluxo do curso)
 └── package.json           workspaces e scripts da raiz
 ```
 
@@ -116,6 +127,9 @@ projeto-ingressos-apis/
 | `zod` + `fastify-type-provider-zod` | validação dos pedidos, com os tipos saindo do schema |
 | `@fastify/swagger` + `@fastify/swagger-ui` | documentação OpenAPI gerada dos schemas, na página `/docs` |
 | `jose` | cria e confere os tokens JWT |
+| `@grpc/grpc-js` | cliente e servidor gRPC para Node |
+| `@bufbuild/protobuf` | lê e escreve as mensagens Protobuf (binário) |
+| `@bufbuild/buf` + `ts-proto` | geram o código TypeScript a partir do `.proto` |
 
 ## 5. Rodar o projeto
 
@@ -128,6 +142,8 @@ Na raiz do repositório:
 | `npm run db:generate` | gera uma migração nova depois de mudar o `schema.ts` |
 | `npm run dev:events` | sobe a API de eventos em `http://localhost:3000` e reinicia sozinha a cada alteração |
 | `npm run dev:bad` | sobe a API sem padrão em `http://localhost:3001`, para comparar |
+| `npm run dev:venues` | sobe o serviço de locais (gRPC) na porta `50051` |
+| `npm run proto:generate` | gera de novo o código a partir de `proto/venues.proto` (depois de mudar o contrato) |
 | `npm run typecheck`  | confere os tipos de todos os apps |
 
 Antes da primeira vez, crie o arquivo de configuração (segredo do JWT e `COOKIE_SECURE`):
@@ -148,6 +164,17 @@ Abra `http://localhost:3000/docs`: é a documentação da API (Swagger). Para pa
 
 As rotas de admin (`/admin/...`) pedem login. Instale a extensão **REST Client** no VS Code, abra `apps/events-api/requests.http` e rode o pedido de login primeiro: a extensão guarda o cookie `auth-token` e manda nos pedidos seguintes.
 
+### O serviço de locais (gRPC)
+
+O mapa de assentos (`GET /events/:slug/seats`) passa por dois serviços: a Ana pede em REST para a `events-api`, e a `events-api` busca o layout no `venues-service` por gRPC. Para testar, deixe os dois no ar, cada um num terminal:
+
+```bash
+npm run dev:venues
+npm run dev:events
+```
+
+Rode os pedidos da seção "Mapa de assentos" do `requests.http`. Ao cadastrar ou mudar o local de um evento, a `events-api` pergunta ao `venues-service` se ele existe (`GetVenue`); se não existir, responde 400. Para ver os outros erros: pare o `venues-service` (a rota responde 503) ou suba ele lento, com `VENUES_DELAY_MS=3000 npm run dev:venues` (o prazo de 2 s acaba e a rota responde 504).
+
 > A `bad-events-api` (porta 3001) usa o mesmo banco e as mesmas regras da `events-api`, mas com rotas que não seguem o REST. Rode os dois `requests.http` lado a lado para comparar.
 
 ## Andamento do curso
@@ -156,8 +183,8 @@ As rotas de admin (`/admin/...`) pedem login. Instale a extensão **REST Client*
 | ---- | ---- | ---------------------- |
 | 1 | REST | (só conceito) |
 | 2 | Prática REST | `apps/events-api`: API REST de eventos com Fastify, SQLite e Swagger e `apps/bad-events-api` para comparar |
-| 3 | gRPC | (a definir) |
-| 4 | Prática gRPC | `proto/` + serviço a definir |
+| 3 | gRPC | `benchmarks/venues-rest-vs-grpc`: o mesmo layout por REST e por gRPC |
+| 4 | Prática gRPC | `proto/venues.proto`, `apps/venues-service` e a rota `GET /events/:slug/seats` na `events-api` |
 | 5 | GraphQL | (a definir) |
 | 6 | Prática GraphQL | `apps/events-api/src/graphql` (planejado) |
 | 7 | Síncrono × assíncrono | (a definir) |
