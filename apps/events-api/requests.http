@@ -1,5 +1,9 @@
 @baseUrl = http://localhost:3000
 
+# Locais do venues-service (ids fixos em apps/venues-service/src/layouts.ts)
+@allianzParqueId = 01a25bc5-291f-7009-9b98-c68b2082fc73
+@vibraSaoPauloId = 01a25bc5-291f-7bb8-9df5-810e567863b5
+
 ### Login da Carla (admin): o JWT (24h) volta no Set-Cookie auth-token.
 ### O REST Client guarda o cookie e manda sozinho nos próximos pedidos.
 POST {{baseUrl}}/auth/login
@@ -19,16 +23,19 @@ POST {{baseUrl}}/admin/artists
 Content-Type: application/json
 
 {
-    "name": "Whindersson Nunes",
-    "genre": "humor"
+    "name": "Taylor Swift",
+    "genre": "cantora"
 }
 
 ### O id sai da resposta do cadastro (rode o POST acima primeiro)
 @artistId = {{createArtist.response.body.$.id}}
 # 01a22948-4674-71df-9515-ecd3a0dc2270
 
-### Lista os artistas
+### Lista os artistas: paginado, 20 por página (padrão)
 GET {{baseUrl}}/admin/artists
+
+### Página 2, com 1 por página
+GET {{baseUrl}}/admin/artists?page=2&limit=1
 
 ### Mostra um artista
 GET {{baseUrl}}/admin/artists/{{artistId}}
@@ -43,8 +50,14 @@ Content-Type: application/json
 
 ### ─────────── Eventos (admin, privado: precisa do cookie do login) ───────────
 
-### Lista os eventos
+### Lista os eventos: paginado, 20 por página (padrão)
 GET {{baseUrl}}/admin/events
+
+### Página 2, com 1 por página
+GET {{baseUrl}}/admin/events?page=2&limit=1
+
+### Mais de 100 por página: 400
+GET {{baseUrl}}/admin/events?limit=500
 
 ### Cadastra um evento do artista acima: 201 + Location
 # @name createEvent
@@ -55,7 +68,8 @@ Content-Type: application/json
     "name": "Whindersson Nunes em São Paulo",
     "artistId": "{{artistId}}",
     "city": "São Paulo",
-    "date": "2026-08-15T21:00:00-03:00"
+    "date": "2026-08-15T21:00:00-03:00",
+    "venueId": "{{allianzParqueId}}"
 }
 
 ### O id sai da resposta do cadastro (rode o POST acima primeiro)
@@ -96,7 +110,20 @@ Content-Type: application/json
     "active": false
 }
 
+### Desativado, ele some do público: 404
+GET {{baseUrl}}/events/whindersson-nunes-em-sao-paulo
+
+### Reativa o evento: o mesmo PATCH, com active: true
+PATCH {{baseUrl}}/admin/events/{{eventId}}
+Content-Type: application/json
+
+{
+    "active": true
+}
+
 ### Cookie inválido: 401
+# Sem o cookie guardado do login: o REST Client manda só o inválido abaixo
+# @no-cookie-jar
 GET {{baseUrl}}/admin/events
 Cookie: auth-token=invalido
 
@@ -107,6 +134,44 @@ GET {{baseUrl}}/events
 
 ### Mostra um evento pelo slug (com Cache-Control)
 GET {{baseUrl}}/events/whindersson-nunes-em-sao-paulo
+
+### ─────────── Mapa de assentos (REST para a Ana, gRPC por dentro) ───────────
+### Precisa do venues-service no ar: npm run dev:venues
+
+### O layout do local do evento: o events-api busca no venues por gRPC e devolve JSON
+GET {{baseUrl}}/events/whindersson-nunes-em-sao-paulo/seats
+
+### Troca o local por um que o venues não conhece: 400 (o events-api pergunta ao venues com GetVenue)
+PATCH {{baseUrl}}/admin/events/{{eventId}}
+Content-Type: application/json
+
+{
+    "venueId": "01a25bc5-0000-7000-8000-000000000000"
+}
+
+### venueId que não é UUID: 400 (nem chega no venues)
+PATCH {{baseUrl}}/admin/events/{{eventId}}
+Content-Type: application/json
+
+{
+    "venueId": "allianz-parque"
+}
+
+### Muda para a Vibra São Paulo: o mapa agora tem 2.000 assentos
+PATCH {{baseUrl}}/admin/events/{{eventId}}
+Content-Type: application/json
+
+{
+    "venueId": "{{vibraSaoPauloId}}"
+}
+
+### Volta para o Allianz Parque
+PATCH {{baseUrl}}/admin/events/{{eventId}}
+Content-Type: application/json
+
+{
+    "venueId": "{{allianzParqueId}}"
+}
 
 ### ─────────── Remoções ───────────
 

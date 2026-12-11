@@ -1,0 +1,14 @@
+# Gera o código TypeScript a partir de proto/venues.proto: npm run proto:generate
+# O mesmo contrato vira código nos dois lados: servidor (venues-service) e cliente (events-api).
+version: v2
+inputs:
+  - directory: proto
+plugins:
+  - local: node_modules/ts-proto/protoc-gen-ts_proto
+    out: apps/venues-service/src/gen
+    strategy: all
+    opt: [outputServices=grpc-js, esModuleInterop=true, env=node]
+  - local: node_modules/ts-proto/protoc-gen-ts_proto
+    out: apps/events-api/src/gen
+    strategy: all
+    opt: [outputServices=grpc-js, esModuleInterop=true, env=node]

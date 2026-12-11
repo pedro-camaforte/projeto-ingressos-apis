@@ -1,0 +1,40 @@
+syntax = "proto3";
+
+package venues.v1;
+
+// Serviço de locais: dono do layout de cada local (setores e assentos).
+service VenuesService {
+  rpc GetVenue (GetVenueRequest) returns (Venue);
+  rpc GetLayout (GetLayoutRequest) returns (Layout);
+}
+
+// Só os dados do local, sem os assentos: para conferir se ele existe
+message GetVenueRequest {
+  string venue_id = 1;
+}
+
+message Venue {
+  string venue_id = 1;
+  string name = 2;
+}
+
+message GetLayoutRequest {
+  string venue_id = 1;
+}
+
+message Layout {
+  string venue_id = 1;
+  string name = 2;
+  repeated Seat seats = 3;
+}
+
+message Seat {
+  int32 id = 1;
+  string sector = 2;
+  string row = 3;
+  int32 number = 4;
+  string category = 5;
+  float x = 6;
+  float y = 7;
+  bool accessible = 8;
+}

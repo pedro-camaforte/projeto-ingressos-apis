@@ -12,6 +12,7 @@ import { eventsController } from './events/events.controller.ts'
 import { publicEventsController } from './events/public-events.controller.ts'
 import { ArtistsService } from './artists/artists.service.ts'
 import { artistsController } from './artists/artists.controller.ts'
+import { VenuesClient } from './venues/venues.client.ts'
 
 const app = Fastify({
   logger: true
@@ -31,7 +32,8 @@ app.register(fastifySwaggerUi, { routePrefix: '/docs' })
 
 // Services
 const authService = new AuthService(db, env.JWT_SECRET)
-const eventsService = new EventsService(db)
+const venuesClient = new VenuesClient(env.VENUES_ADDRESS)
+const eventsService = new EventsService(db, venuesClient)
 const artistsService = new ArtistsService(db)
 
 // Autenticação: app.authenticate fica disponível para as rotas privadas (antes de registrar os controllers)

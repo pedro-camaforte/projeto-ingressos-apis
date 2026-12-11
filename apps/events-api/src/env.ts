@@ -12,6 +12,8 @@ const envSchema = z.object({
   JWT_SECRET: z.string().min(32),
   // true em produção (HTTPS): o navegador só manda o cookie por conexão segura
   COOKIE_SECURE: z.stringbool().default(true),
+  // Endereço do venues-service (gRPC)
+  VENUES_ADDRESS: z.string().default('localhost:50051'),
 })
 
 export const env = envSchema.parse(process.env)

@@ -13,13 +13,17 @@
   "scripts": {
     "dev:events": "npm run dev -w events-api",
     "dev:bad": "npm run dev -w bad-events-api",
+    "dev:venues": "npm run dev -w venues-service",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "db:generate": "npm run db:generate -w events-api",
     "db:migrate": "npm run db:migrate -w events-api",
-    "db:seed": "npm run db:seed -w events-api"
+    "db:seed": "npm run db:seed -w events-api",
+    "proto:generate": "buf generate"
   },
   "devDependencies": {
+    "@bufbuild/buf": "^1.76.0",
     "@types/node": "^26.6.11",
+    "ts-proto": "^2.24.3",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2"
   }

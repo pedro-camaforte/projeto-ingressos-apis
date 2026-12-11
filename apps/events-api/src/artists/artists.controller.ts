@@ -3,6 +3,7 @@ import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod'
 import type { ArtistsService } from './artists.service.ts'
 import { ArtistResponseDto, CreateArtistRequestDto, UpdateArtistRequestDto } from './dtos/artist.dto.ts'
 import { ErrorResponseDto } from '../errors/error-response.dto.ts'
+import { PageResponseDto, PaginationQueryDto } from '../pagination/pagination.dto.ts'
 
 type ArtistsControllerOptions = {
   artistsService: ArtistsService
@@ -13,13 +14,15 @@ export const artistsController: FastifyPluginAsyncZod<ArtistsControllerOptions> 
   app.get('/admin/artists', {
     onRequest: [app.authenticate],
     schema: {
+      querystring: PaginationQueryDto,
       response: {
-        200: z.array(ArtistResponseDto),
+        200: PageResponseDto(ArtistResponseDto),
+        400: ErrorResponseDto,
         401: ErrorResponseDto,
       },
     },
-  }, async () => {
-    return artistsService.findMany()
+  }, async (request) => {
+    return artistsService.findMany(request.query)
   })
 
   app.get('/admin/artists/:id', {

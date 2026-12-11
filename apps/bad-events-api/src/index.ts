@@ -10,6 +10,7 @@ import { AuthService } from '../../events-api/src/auth/auth.service.ts'
 import { authController } from '../../events-api/src/auth/auth.controller.ts'
 import { createAuthenticate } from '../../events-api/src/auth/authenticate.ts'
 import { EventsService } from '../../events-api/src/events/events.service.ts'
+import { VenuesClient } from '../../events-api/src/venues/venues.client.ts'
 import { ArtistsService } from '../../events-api/src/artists/artists.service.ts'
 import { dev1EventsController } from './events/dev1-events.controller.ts'
 import { dev2ArtistsController } from './artists/dev2-artists.controller.ts'
@@ -24,7 +25,7 @@ app.setSerializerCompiler(serializerCompiler)
 
 // Services: os mesmos da events-api
 const authService = new AuthService(db, process.env.JWT_SECRET ?? '')
-const eventsService = new EventsService(db)
+const eventsService = new EventsService(db, new VenuesClient(process.env.VENUES_ADDRESS ?? 'localhost:50051'))
 const artistsService = new ArtistsService(db)
 
 // Login igual ao da events-api

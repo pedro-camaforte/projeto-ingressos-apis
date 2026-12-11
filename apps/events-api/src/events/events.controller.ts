@@ -3,6 +3,7 @@ import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod'
 import type { EventsService } from './events.service.ts'
 import { CreateEventRequestDto, EventResponseDto, UpdateEventRequestDto } from './dtos/event.dto.ts'
 import { ErrorResponseDto } from '../errors/error-response.dto.ts'
+import { PageResponseDto, PaginationQueryDto } from '../pagination/pagination.dto.ts'
 
 type EventsControllerOptions = {
   eventsService: EventsService
@@ -13,13 +14,15 @@ export const eventsController: FastifyPluginAsyncZod<EventsControllerOptions> = 
   app.get('/admin/events', {
     onRequest: [app.authenticate],
     schema: {
+      querystring: PaginationQueryDto,
       response: {
-        200: z.array(EventResponseDto),
+        200: PageResponseDto(EventResponseDto),
+        400: ErrorResponseDto,
         401: ErrorResponseDto,
       },
     },
-  }, async () => {
-    return eventsService.findMany()
+  }, async (request) => {
+    return eventsService.findMany(request.query)
   })
 
   app.get('/admin/events/:id', {

@@ -1,15 +1,32 @@
-import { and, eq } from 'drizzle-orm'
+import { and, count, eq } from 'drizzle-orm'
 import type { Db } from '../db/client.ts'
 import { artistsTable, eventsTable, type Event } from '../db/schema.ts'
 import { BadRequestError, InternalServerError, NotFoundError } from '../errors/http-errors.ts'
 import { slugify } from '../utils/slugify.ts'
 import type { CreateEventRequestDto, UpdateEventRequestDto } from './dtos/event.dto.ts'
+import type { VenuesClient } from '../venues/venues.client.ts'
+import type { Layout } from '../gen/venues.ts'
+import { toPage, type Page, type PaginationQueryDto } from '../pagination/pagination.dto.ts'
 
 export class EventsService {
-  constructor(private readonly db: Db) {}
+  constructor(
+    private readonly db: Db,
+    private readonly venuesClient: VenuesClient,
+  ) {}
 
-  async findMany(): Promise<Event[]> {
-    return this.db.select().from(eventsTable)
+  // UUID v7 começa pela data: ordenar pelo id é ordenar pela data de cadastro
+  async findMany(query: PaginationQueryDto): Promise<Page<Event>> {
+    const [data, [{ total }]] = await Promise.all([
+      this.db
+        .select()
+        .from(eventsTable)
+        .orderBy(eventsTable.id)
+        .limit(query.limit)
+        .offset((query.page - 1) * query.limit),
+      this.db.select({ total: count() }).from(eventsTable),
+    ])
+
+    return toPage(data, total, query)
   }
 
   async findManyActive(): Promise<Event[]> {
@@ -52,8 +69,22 @@ export class EventsService {
     return event
   }
 
+  async findSeatMap(slug: string): Promise<Layout> {
+    const event = await this.findActiveBySlug(slug)
+
+    if (!event.venueId) {
+      throw new NotFoundError(`O evento ${slug} ainda não tem local`)
+    }
+
+    return this.venuesClient.getLayout(event.venueId)
+  }
+
   async create(data: CreateEventRequestDto): Promise<Event> {
     await this.ensureArtistExists(data.artistId)
+
+    if (data.venueId) {
+      await this.ensureVenueExists(data.venueId)
+    }
 
     const slug = slugify(data.name)
 
@@ -90,6 +121,10 @@ export class EventsService {
       await this.ensureArtistExists(data.artistId)
     }
 
+    if (data.venueId) {
+      await this.ensureVenueExists(data.venueId)
+    }
+
     const [event] = await this.db
       .update(eventsTable)
       .set(data)
@@ -120,6 +155,15 @@ export class EventsService {
 
     if (!artist) {
       throw new BadRequestError(`Artista ${artistId} não existe ou está desativado`)
+    }
+  }
+
+  // O local mora no venues: perguntamos a ele por gRPC (GetVenue, sem os assentos)
+  private async ensureVenueExists(venueId: string): Promise<void> {
+    const venue = await this.venuesClient.findVenue(venueId)
+
+    if (!venue) {
+      throw new BadRequestError(`Local ${venueId} não existe`)
     }
   }
 }

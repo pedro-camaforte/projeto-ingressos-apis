@@ -29,6 +29,8 @@ export const eventsTable = sqliteTable('events', {
   artistId: text().notNull().references(() => artistsTable.id),
   city: text().notNull(),
   date: text().notNull(),
+  // id do local no venues-service (UUID v7). Sem chave estrangeira: o local mora em outro serviço.
+  venueId: text(),
   active: integer('active', { mode: 'boolean' }).notNull().default(true),
 })
 

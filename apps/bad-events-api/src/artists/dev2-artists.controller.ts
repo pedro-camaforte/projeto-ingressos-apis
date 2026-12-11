@@ -21,7 +21,7 @@ export const dev2ArtistsController: FastifyPluginAsync<Dev2ArtistsControllerOpti
   })
 
   app.get('/Artistas/Listar', { onRequest: [app.authenticate] }, async () => {
-    return { status: 'ok', data: await artistsService.findMany() }
+    return { status: 'ok', data: (await artistsService.findMany({ page: 1, limit: 100 })).data }
   })
 
   app.get<{ Querystring: { id: string } }>('/removeArtist', { onRequest: [app.authenticate] }, async (request) => {

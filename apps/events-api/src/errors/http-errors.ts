@@ -22,6 +22,18 @@ export class NotFoundError extends HttpError {
   }
 }
 
+export class ServiceUnavailableError extends HttpError {
+  constructor(message = 'Serviço indisponível') {
+    super(503, message)
+  }
+}
+
+export class GatewayTimeoutError extends HttpError {
+  constructor(message = 'O serviço não respondeu a tempo') {
+    super(504, message)
+  }
+}
+
 export class InternalServerError extends HttpError {
   constructor(message = 'Erro interno no servidor') {
     super(500, message)

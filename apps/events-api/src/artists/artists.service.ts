@@ -1,14 +1,26 @@
-import { eq } from 'drizzle-orm'
+import { count, eq } from 'drizzle-orm'
 import type { Db } from '../db/client.ts'
 import { artistsTable, type Artist } from '../db/schema.ts'
 import { BadRequestError, InternalServerError, NotFoundError } from '../errors/http-errors.ts'
 import type { CreateArtistRequestDto, UpdateArtistRequestDto } from './dtos/artist.dto.ts'
+import { toPage, type Page, type PaginationQueryDto } from '../pagination/pagination.dto.ts'
 
 export class ArtistsService {
   constructor(private readonly db: Db) {}
 
-  async findMany(): Promise<Artist[]> {
-    return this.db.select().from(artistsTable)
+  // UUID v7 começa pela data: ordenar pelo id é ordenar pela data de cadastro
+  async findMany(query: PaginationQueryDto): Promise<Page<Artist>> {
+    const [data, [{ total }]] = await Promise.all([
+      this.db
+        .select()
+        .from(artistsTable)
+        .orderBy(artistsTable.id)
+        .limit(query.limit)
+        .offset((query.page - 1) * query.limit),
+      this.db.select({ total: count() }).from(artistsTable),
+    ])
+
+    return toPage(data, total, query)
   }
 
   async findOne(id: string): Promise<Artist> {

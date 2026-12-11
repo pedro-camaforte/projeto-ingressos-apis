@@ -12,11 +12,11 @@ export const EventResponseDto = createSelectSchema(eventsTable)
 export const PublicEventResponseDto = EventResponseDto.omit({ active: true })
 
 // POST: id, slug e active são decididos pela API, não pelo cliente
-export const CreateEventRequestDto = createInsertSchema(eventsTable, { date: isoDate, artistId: z.uuid() })
+export const CreateEventRequestDto = createInsertSchema(eventsTable, { date: isoDate, artistId: z.uuid(), venueId: z.uuid().optional() })
   .omit({ id: true, slug: true, active: true })
 export type CreateEventRequestDto = z.infer<typeof CreateEventRequestDto>
 
 // PATCH: tudo opcional. id e slug não mudam.
-export const UpdateEventRequestDto = createUpdateSchema(eventsTable, { date: isoDate.optional(), artistId: z.uuid().optional() })
+export const UpdateEventRequestDto = createUpdateSchema(eventsTable, { date: isoDate.optional(), artistId: z.uuid().optional(), venueId: z.uuid().optional() })
   .omit({ id: true, slug: true })
 export type UpdateEventRequestDto = z.infer<typeof UpdateEventRequestDto>

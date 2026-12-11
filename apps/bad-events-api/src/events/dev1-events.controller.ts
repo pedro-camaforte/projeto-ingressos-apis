@@ -21,7 +21,7 @@ export const dev1EventsController: FastifyPluginAsync<Dev1EventsControllerOption
   })
 
   app.post('/buscarEventos', { onRequest: [app.authenticate] }, async () => {
-    const eventos = await eventsService.findMany()
+    const eventos = (await eventsService.findMany({ page: 1, limit: 100 })).data
     return { sucesso: true, eventos }
   })
 
@@ -36,7 +36,7 @@ export const dev1EventsController: FastifyPluginAsync<Dev1EventsControllerOption
   })
 
   app.post<{ Body: { name: string } }>('/buscarEventoPorNome', { onRequest: [app.authenticate] }, async (request) => {
-    const eventos = await eventsService.findMany()
+    const eventos = (await eventsService.findMany({ page: 1, limit: 100 })).data
     const evento = eventos.find((evento) => evento.name === request.body.name)
 
     if (!evento) {
