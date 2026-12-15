@@ -46,3 +46,13 @@ export const ticketsTable = sqliteTable('tickets', {
 })
 
 export type Ticket = typeof ticketsTable.$inferSelect
+
+// Parceiros da API GraphQL. Só o hash da chave fica no banco.
+export const partnersTable = sqliteTable('partners', {
+  id: text().primaryKey().$defaultFn(() => randomUUIDv7()),
+  name: text().notNull(),
+  apiKeyHash: text().notNull().unique(),
+  active: integer('active', { mode: 'boolean' }).notNull().default(true),
+})
+
+export type Partner = typeof partnersTable.$inferSelect

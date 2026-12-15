@@ -1,0 +1,135 @@
+@graphqlUrl = http://localhost:3000/graphql
+@partnerKey = chave-do-portal
+
+# X-REQUEST-TYPE: GraphQL: o REST Client monta o JSON { query, variables } a partir do corpo.
+# No navegador: http://localhost:3000/graphiql, com a chave na aba Headers.
+# Artista e local precisam do venues-service no ar: npm run dev:venues
+
+### Card do portal: evento + artista + local numa chamada só
+POST {{graphqlUrl}}
+Content-Type: application/json
+Authorization: Bearer {{partnerKey}}
+X-REQUEST-TYPE: GraphQL
+
+query EventCard($slug: String!) {
+  event(slug: $slug) {
+    name
+    date
+    artist { name genre }
+    venue { name capacity }
+  }
+}
+
+{
+  "slug": "whindersson-nunes-em-sao-paulo"
+}
+
+### Outro parceiro, mesma URL, outra consulta
+POST {{graphqlUrl}}
+Content-Type: application/json
+Authorization: Bearer {{partnerKey}}
+X-REQUEST-TYPE: GraphQL
+
+query {
+  events(city: "São Paulo", limit: 10) {
+    name
+    date
+  }
+}
+
+### Slug que não existe: 200 com event null
+POST {{graphqlUrl}}
+Content-Type: application/json
+Authorization: Bearer {{partnerKey}}
+X-REQUEST-TYPE: GraphQL
+
+query {
+  event(slug: "nao-existe") { name }
+}
+
+### ─────────── Erros ───────────
+
+### Sem chave: 401
+# @no-cookie-jar
+POST {{graphqlUrl}}
+Content-Type: application/json
+X-REQUEST-TYPE: GraphQL
+
+query { events { name } }
+
+### Campo que não existe no schema: 400
+POST {{graphqlUrl}}
+Content-Type: application/json
+Authorization: Bearer {{partnerKey}}
+X-REQUEST-TYPE: GraphQL
+
+query { events { name price } }
+
+### Funda demais: 400 (limite de profundidade 7)
+POST {{graphqlUrl}}
+Content-Type: application/json
+Authorization: Bearer {{partnerKey}}
+X-REQUEST-TYPE: GraphQL
+
+query {
+  events {
+    artist { events { artist { events { artist { events { name } } } } } }
+  }
+}
+
+### Campo só de admin: 200, ticketsSold null e o motivo em errors
+POST {{graphqlUrl}}
+Content-Type: application/json
+Authorization: Bearer {{partnerKey}}
+X-REQUEST-TYPE: GraphQL
+
+query {
+  events(limit: 3) { name ticketsSold }
+}
+
+### Com o venues-service parado: 200, venue null e o erro em errors
+POST {{graphqlUrl}}
+Content-Type: application/json
+Authorization: Bearer {{partnerKey}}
+X-REQUEST-TYPE: GraphQL
+
+query {
+  events(limit: 3) { name venue { name } }
+}
+
+### ─────────── Carla (admin) ───────────
+
+### Login: o cookie auth-token também vale no GraphQL
+POST http://localhost:3000/auth/login
+Content-Type: application/json
+
+{
+    "email": "carla@ingressos.com.br",
+    "password": "sua-senha"
+}
+
+### Campos de admin
+POST {{graphqlUrl}}
+Content-Type: application/json
+X-REQUEST-TYPE: GraphQL
+
+query {
+  events(limit: 3) { name ticketsSold revenue }
+}
+
+### Exemplo de mutation: cadastra um artista (só admin; parceiro recebe 403)
+POST {{graphqlUrl}}
+Content-Type: application/json
+X-REQUEST-TYPE: GraphQL
+
+mutation CreateArtist($input: CreateArtistInput!) {
+  createArtist(input: $input) {
+    id
+    name
+    genre
+  }
+}
+
+{
+  "input": { "name": "Maurício Meireles", "genre": "stand-up" }
+}

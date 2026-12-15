@@ -1,4 +1,4 @@
-import { count, eq } from 'drizzle-orm'
+import { count, eq, inArray } from 'drizzle-orm'
 import type { Db } from '../db/client.ts'
 import { artistsTable, type Artist } from '../db/schema.ts'
 import { BadRequestError, InternalServerError, NotFoundError } from '../errors/http-errors.ts'
@@ -35,6 +35,14 @@ export class ArtistsService {
     }
 
     return artist
+  }
+
+  // SELECT ... WHERE id IN (...): usado pelo DataLoader
+  async findByIds(ids: readonly string[]): Promise<Artist[]> {
+    return this.db
+      .select()
+      .from(artistsTable)
+      .where(inArray(artistsTable.id, [...ids]))
   }
 
   async create(data: CreateArtistRequestDto): Promise<Artist> {

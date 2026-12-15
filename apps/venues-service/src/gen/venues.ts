@@ -23,7 +23,7 @@ export const protobufPackage = "venues.v1";
 
 export const protobufFileName = "venues.proto";
 
-/** Só os dados do local, sem os assentos: para conferir se ele existe */
+/** Só os dados do local, sem os assentos: para conferir se ele existe ou mostrar a capacidade */
 export interface GetVenueRequest {
   venueId: string;
 }
@@ -31,6 +31,7 @@ export interface GetVenueRequest {
 export interface Venue {
   venueId: string;
   name: string;
+  capacity: number;
 }
 
 export interface GetLayoutRequest {
@@ -128,7 +129,7 @@ export const GetVenueRequest: MessageFns<GetVenueRequest> = {
 };
 
 function createBaseVenue(): Venue {
-  return { venueId: "", name: "" };
+  return { venueId: "", name: "", capacity: 0 };
 }
 
 export const Venue: MessageFns<Venue> = {
@@ -138,6 +139,9 @@ export const Venue: MessageFns<Venue> = {
     }
     if (message.name !== "") {
       writer.uint32(18).string(message.name);
+    }
+    if (message.capacity !== 0) {
+      writer.uint32(24).int32(message.capacity);
     }
     return writer;
   },
@@ -171,6 +175,14 @@ export const Venue: MessageFns<Venue> = {
             message.name = reader.string();
             continue;
           }
+          case 3: {
+            if (tag !== 24) {
+              break;
+            }
+
+            message.capacity = reader.int32();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -191,6 +203,7 @@ export const Venue: MessageFns<Venue> = {
         ? globalThis.String(object.venue_id)
         : "",
       name: isSet(object.name) ? globalThis.String(object.name) : "",
+      capacity: isSet(object.capacity) ? globalThis.Number(object.capacity) : 0,
     };
   },
 
@@ -202,6 +215,9 @@ export const Venue: MessageFns<Venue> = {
     if (message.name !== "") {
       obj.name = message.name;
     }
+    if (message.capacity !== 0) {
+      obj.capacity = Math.round(message.capacity);
+    }
     return obj;
   },
 
@@ -212,6 +228,7 @@ export const Venue: MessageFns<Venue> = {
     const message = createBaseVenue();
     message.venueId = object.venueId ?? "";
     message.name = object.name ?? "";
+    message.capacity = object.capacity ?? 0;
     return message;
   },
 };

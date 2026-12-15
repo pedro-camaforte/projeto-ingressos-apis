@@ -1,7 +1,7 @@
 {
   "name": "events-api",
   "version": "0.1.0",
-  "description": "API de eventos: REST para o admin e, depois, GraphQL para o público",
+  "description": "API de eventos: REST para o admin e o público, GraphQL para os parceiros",
   "private": true,
   "type": "module",
   "scripts": {
@@ -19,10 +19,13 @@
     "@fastify/swagger-ui": "^6.1.5",
     "@grpc/grpc-js": "^1.14.7",
     "better-sqlite3": "^13.2.0",
+    "dataloader": "^2.2.3",
     "drizzle-orm": "^1.0.0-rc.6",
     "fastify": "^5.12.8",
     "fastify-type-provider-zod": "^7.0.0",
+    "graphql": "^17.1.0",
     "jose": "^6.2.18",
+    "mercurius": "^16.14.2",
     "zod": "^4.6.7"
   },
   "devDependencies": {

@@ -8,7 +8,7 @@ service VenuesService {
   rpc GetLayout (GetLayoutRequest) returns (Layout);
 }
 
-// Só os dados do local, sem os assentos: para conferir se ele existe
+// Só os dados do local, sem os assentos: para conferir se ele existe ou mostrar a capacidade
 message GetVenueRequest {
   string venue_id = 1;
 }
@@ -16,6 +16,7 @@ message GetVenueRequest {
 message Venue {
   string venue_id = 1;
   string name = 2;
+  int32 capacity = 3;
 }
 
 message GetLayoutRequest {

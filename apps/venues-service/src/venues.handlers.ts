@@ -7,7 +7,7 @@ const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 // Implementa o que o .proto promete: a interface VenuesServiceServer foi gerada a partir dele.
 // delayMs simula um venues lento, para ver o deadline do cliente funcionando.
 export const createVenuesHandlers = (delayMs: number): VenuesServiceServer => ({
-  // Só id e nome: quem quer saber se o local existe não precisa baixar 10.000 assentos
+  // Só id, nome e capacidade: quem não vai desenhar o mapa não precisa baixar 10.000 assentos
   getVenue: (call, callback) => {
     const layout = layouts.get(call.request.venueId)
 
@@ -15,7 +15,7 @@ export const createVenuesHandlers = (delayMs: number): VenuesServiceServer => ({
       return callback({ code: status.NOT_FOUND, details: `Local ${call.request.venueId} não encontrado` })
     }
 
-    callback(null, { venueId: layout.venueId, name: layout.name })
+    callback(null, { venueId: layout.venueId, name: layout.name, capacity: layout.seats.length })
   },
 
   getLayout: async (call, callback) => {

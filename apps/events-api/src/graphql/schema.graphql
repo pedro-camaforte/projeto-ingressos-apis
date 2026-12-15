@@ -1,0 +1,48 @@
+# Contrato da API de parceiros. Os textos entre aspas viram a documentação do GraphiQL.
+
+type Query {
+  "Um evento ativo pelo slug. Vem null se não existir."
+  event(slug: String!): Event
+
+  "Eventos ativos, do mais próximo ao mais distante. limit vai de 1 a 100."
+  events(city: String, limit: Int = 20): [Event!]!
+}
+
+type Event {
+  slug: String!
+  name: String!
+  "Data e hora no formato ISO 8601"
+  date: String!
+  city: String!
+  artist: Artist!
+  "Vem null se o evento ainda não tem local"
+  venue: Venue
+  "Só admin"
+  ticketsSold: Int
+  "Só admin. Em centavos: R$ 150,00 = 15000"
+  revenue: Int
+}
+
+type Artist {
+  id: ID!
+  name: String!
+  genre: String!
+  "Eventos ativos do artista"
+  events: [Event!]!
+}
+
+type Venue {
+  name: String!
+  "Quantidade de assentos"
+  capacity: Int!
+}
+
+# Exemplo de mutation, só para admin. Os parceiros só consultam.
+type Mutation {
+  createArtist(input: CreateArtistInput!): Artist!
+}
+
+input CreateArtistInput {
+  name: String!
+  genre: String!
+}

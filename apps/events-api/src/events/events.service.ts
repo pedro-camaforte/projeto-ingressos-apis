@@ -1,4 +1,4 @@
-import { and, count, eq } from 'drizzle-orm'
+import { and, count, eq, inArray } from 'drizzle-orm'
 import type { Db } from '../db/client.ts'
 import { artistsTable, eventsTable, type Event } from '../db/schema.ts'
 import { BadRequestError, InternalServerError, NotFoundError } from '../errors/http-errors.ts'
@@ -29,11 +29,32 @@ export class EventsService {
     return toPage(data, total, query)
   }
 
-  async findManyActive(): Promise<Event[]> {
+  async findManyActive(filter: { city?: string; limit?: number } = {}): Promise<Event[]> {
+    const query = this.db
+      .select()
+      .from(eventsTable)
+      .where(
+        and(
+          eq(eventsTable.active, true),
+          filter.city ? eq(eventsTable.city, filter.city) : undefined,
+        )
+      )
+      .orderBy(eventsTable.date)
+
+    return filter.limit ? query.limit(filter.limit) : query
+  }
+
+  async findManyActiveByArtistIds(artistIds: readonly string[]): Promise<Event[]> {
     return this.db
       .select()
       .from(eventsTable)
-      .where(eq(eventsTable.active, true))
+      .where(
+        and(
+          inArray(eventsTable.artistId, [...artistIds]),
+          eq(eventsTable.active, true),
+        )
+      )
+      .orderBy(eventsTable.date)
   }
 
   async findOne(id: string): Promise<Event> {

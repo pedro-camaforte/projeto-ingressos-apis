@@ -16,6 +16,12 @@ export class UnauthorizedError extends HttpError {
   }
 }
 
+export class ForbiddenError extends HttpError {
+  constructor(message = 'Sem permissão') {
+    super(403, message)
+  }
+}
+
 export class NotFoundError extends HttpError {
   constructor(message = 'Recurso não encontrado') {
     super(404, message)

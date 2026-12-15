@@ -89,21 +89,24 @@ O repositório é um **monorepo**: vários serviços na mesma pasta, cada um em 
 ```text
 projeto-ingressos-apis/
 ├── apps/
-│   ├── events-api/        API de eventos: REST para a Carla (admin) e, depois, GraphQL para o público
+│   ├── events-api/        API de eventos: REST para a Carla e o público, GraphQL para os parceiros
 │   │   ├── src/
-│   │   │   ├── db/        conexão com o SQLite (Drizzle), tabelas (eventos, artistas, ingressos, usuários) e migrations/
+│   │   │   ├── db/        conexão com o SQLite (Drizzle), tabelas (eventos, artistas, ingressos, usuários, parceiros) e migrations/
 │   │   │   ├── auth/      login (JWT no cookie auth-token) e o hook authenticate das rotas privadas
-│   │   │   ├── events/    controllers (admin e público), service (regras) e dtos/ (formatos de entrada e saída)
-│   │   │   ├── artists/   mesma estrutura, para os artistas
-│   │   │   ├── errors/    erros HTTP (400, 401, 404, 500, 503, 504)
+│   │   │   ├── events/    controllers (admin e público), service (regras), dtos/ e os resolvers e loaders do GraphQL
+│   │   │   ├── artists/   mesma estrutura, para os artistas (com a mutation de exemplo do GraphQL)
+│   │   │   ├── errors/    erros HTTP (400, 401, 403, 404, 500, 503, 504)
+│   │   │   ├── tickets/   vendidos e receita por evento (campos de admin no GraphQL)
+│   │   │   ├── partners/  parceiros e as chaves de API deles
 │   │   │   ├── venues/    cliente gRPC do venues-service e o formato do layout (dtos/)
 │   │   │   ├── pagination/ ?page e ?limit das listas do admin, e o formato da resposta paginada
 │   │   │   ├── gen/       código gerado a partir de proto/venues.proto (não edite)
 │   │   │   ├── utils/     funções auxiliares (slugify, cookies)
-│   │   │   ├── graphql/   (aula de GraphQL)
+│   │   │   ├── graphql/   schema.graphql (o contrato), registro do Mercurius e o context (quem pede e os DataLoaders)
 │   │   │   └── index.ts   sobe o servidor Fastify
 │   │   ├── drizzle.config.ts
-│   │   └── requests.http  pedidos para testar no VS Code (extensão REST Client)
+│   │   ├── requests.http  pedidos REST para testar no VS Code (extensão REST Client)
+│   │   └── graphql.http   consultas GraphQL, também pelo REST Client
 │   ├── bad-events-api/    a mesma API de eventos com rotas fora do REST, só para comparar (não copie)
 │   └── venues-service/    serviço de locais (gRPC): o layout de assentos de cada local
 │       └── src/
@@ -130,6 +133,8 @@ projeto-ingressos-apis/
 | `@grpc/grpc-js` | cliente e servidor gRPC para Node |
 | `@bufbuild/protobuf` | lê e escreve as mensagens Protobuf (binário) |
 | `@bufbuild/buf` + `ts-proto` | geram o código TypeScript a partir do `.proto` |
+| `mercurius` + `graphql` | servidor GraphQL como plugin do Fastify, com o playground GraphiQL em `/graphiql` |
+| `dataloader` | junta as buscas dos resolvers numa só (evita o N+1) |
 
 ## 5. Rodar o projeto
 
@@ -138,7 +143,7 @@ Na raiz do repositório:
 | Comando              | O que faz |
 | -------------------- | --------- |
 | `npm run db:migrate` | aplica as migrações pendentes (cria as tabelas na primeira vez) |
-| `npm run db:seed` | cria a usuária admin (Carla: `carla@ingressos.com.br` / `sua-senha`) |
+| `npm run db:seed` | cria a usuária admin (Carla: `carla@ingressos.com.br` / `sua-senha`) e um parceiro do GraphQL (chave `chave-do-portal`) |
 | `npm run db:generate` | gera uma migração nova depois de mudar o `schema.ts` |
 | `npm run dev:events` | sobe a API de eventos em `http://localhost:3000` e reinicia sozinha a cada alteração |
 | `npm run dev:bad` | sobe a API sem padrão em `http://localhost:3001`, para comparar |
@@ -175,6 +180,18 @@ npm run dev:events
 
 Rode os pedidos da seção "Mapa de assentos" do `requests.http`. Ao cadastrar ou mudar o local de um evento, a `events-api` pergunta ao `venues-service` se ele existe (`GetVenue`); se não existir, responde 400. Para ver os outros erros: pare o `venues-service` (a rota responde 503) ou suba ele lento, com `VENUES_DELAY_MS=3000 npm run dev:venues` (o prazo de 2 s acaba e a rota responde 504).
 
+### A API dos parceiros (GraphQL)
+
+Portais de agenda, apps de turismo e hotéis consultam os eventos por GraphQL, num endpoint só: `POST /graphql`. É só leitura. O contrato está em `apps/events-api/src/graphql/schema.graphql`. Os resolvers e os DataLoaders ficam em cada módulo (`events/`, `artists/`, `venues/`, `tickets/`) e usam os mesmos services do REST. `createArtist` é uma mutation de exemplo, só para a Carla.
+
+Com `npm run dev:venues` e `npm run dev:events` no ar, rode as consultas do `apps/events-api/graphql.http` ou abra o playground em `http://localhost:3000/graphiql`. No playground, coloque a chave na aba **Headers**:
+
+```json
+{ "Authorization": "Bearer chave-do-portal" }
+```
+
+Sem chave, a resposta é 401. `ticketsSold` e `revenue` são só da Carla: o parceiro recebe `null` e o motivo em `errors`. Consultas fundas demais (mais de 7 níveis) são recusadas antes de rodar.
+
 > A `bad-events-api` (porta 3001) usa o mesmo banco e as mesmas regras da `events-api`, mas com rotas que não seguem o REST. Rode os dois `requests.http` lado a lado para comparar.
 
 ## Andamento do curso
@@ -185,8 +202,8 @@ Rode os pedidos da seção "Mapa de assentos" do `requests.http`. Ao cadastrar o
 | 2 | Prática REST | `apps/events-api`: API REST de eventos com Fastify, SQLite e Swagger e `apps/bad-events-api` para comparar |
 | 3 | gRPC | `benchmarks/venues-rest-vs-grpc`: o mesmo layout por REST e por gRPC |
 | 4 | Prática gRPC | `proto/venues.proto`, `apps/venues-service` e a rota `GET /events/:slug/seats` na `events-api` |
-| 5 | GraphQL | (a definir) |
-| 6 | Prática GraphQL | `apps/events-api/src/graphql` (planejado) |
+| 5 | GraphQL | (só conceito) |
+| 6 | Prática GraphQL | `apps/events-api/src/graphql`: API dos parceiros com Mercurius, DataLoader, chave de API e campos só de admin; `capacity` no `GetVenue` |
 | 7 | Síncrono × assíncrono | (a definir) |
 
 As aulas dos módulos 2 e 3 entram nesta tabela conforme forem acontecendo.
