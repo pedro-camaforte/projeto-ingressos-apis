@@ -1,0 +1,50 @@
+/* my-design-style tokens. Set --accent to the brand colour (white text on it must reach 4.5:1). */
+:root {
+  --font: 'Geist Variable', Geist, Inter, system-ui, -apple-system, sans-serif;
+
+  --text: #09090b;
+  --text-2: #3f3f46;
+  --secondary: #52525b;
+  --muted: #71717a;
+  --border-strong: #a1a1aa;
+  --input-border: #8b8b94;
+  --ring-neutral: #d4d4d8;
+  --border: #e4e4e7;
+  --track: #f4f4f5;
+  --page: #fafafa;
+  --surface: #ffffff;
+  --footer: #18181b;
+
+  --accent: #be185d;
+  --accent-hover: color-mix(in srgb, var(--accent) 88%, #000);
+  --accent-4: color-mix(in srgb, var(--accent) 4%, #fff);
+  --accent-5: color-mix(in srgb, var(--accent) 5%, #fff);
+  --accent-8: color-mix(in srgb, var(--accent) 8%, #f4f4f5);
+  --accent-12: color-mix(in srgb, var(--accent) 12%, #fff);
+  --accent-ring: color-mix(in srgb, var(--accent) 22%, transparent);
+  --accent-glow: color-mix(in srgb, var(--accent) 45%, transparent);
+
+  --warn-bg: #fffbeb;  --warn-text: #92400e; --warn-border: #fde68a;
+  --ok-bg: #eaf3ec;    --ok-text: #1e6b35;   --ok-icon: #16a34a;
+  --error: #b3261e;
+
+  --r-sm: 8px; --r-input: 8px; --r-btn: 10px; --r-chip: 12px; --r-card: 14px;
+  --r-summary: 16px; --r-big: 18px; --r-sheet: 20px; --r-pill: 999px;
+
+  --shadow-xs: 0 1px 2px rgba(9,9,11,.05);
+  --shadow-card: 0 1px 2px rgba(9,9,11,.04);
+  --shadow-btn: 0 1px 2px rgba(9,9,11,.12), inset 0 1px 0 rgba(255,255,255,.14);
+  --shadow-tab: 0 1px 3px rgba(9,9,11,.12), 0 1px 2px rgba(9,9,11,.06);
+  --shadow-lift: 0 8px 16px -8px rgba(9,9,11,.35);
+  --shadow-pop: 0 18px 40px -18px rgba(9,9,11,.35);
+  --shadow-lg: 0 24px 48px -16px rgba(9,9,11,.4);
+  --shadow-selected: 0 0 0 1px var(--accent), 0 6px 16px -6px var(--accent-glow);
+  --ring-hairline: 0 0 0 1px rgba(9,9,11,.08);
+
+  --ease: cubic-bezier(.2,.8,.2,1);
+  --container: 1200px;
+  --h-input: 44px; --h-btn: 48px; --h-btn-sm: 36px; --h-chip: 64px; --h-header: 72px;
+}
+@media (max-width: 640px) {
+  :root { --h-input: 48px; --h-btn: 52px; --h-btn-sm: 44px; --h-chip: 68px; --h-header: 58px; }
+}

@@ -1,0 +1,19 @@
+{
+  "name": "web",
+  "version": "0.1.0",
+  "description": "Site público da plataforma: eventos, mapa de assentos e compra",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "demo:data": "node scripts/demo-data.js"
+  },
+  "dependencies": {
+    "@fontsource-variable/geist": "^6.0.0",
+    "@vitejs/plugin-vue": "^6.1.2",
+    "vite": "^8.4.6",
+    "vue": "^3.5.48",
+    "vue-router": "^5.7.7"
+  }
+}

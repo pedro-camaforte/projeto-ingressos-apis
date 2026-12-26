@@ -14,6 +14,7 @@
     "dev:events": "npm run dev -w events-api",
     "dev:bad": "npm run dev -w bad-events-api",
     "dev:venues": "npm run dev -w venues-service",
+    "dev:web": "npm run dev -w web",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "db:generate": "npm run db:generate -w events-api",
     "db:migrate": "npm run db:migrate -w events-api",
