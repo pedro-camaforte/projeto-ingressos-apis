@@ -28,6 +28,12 @@ export class NotFoundError extends HttpError {
   }
 }
 
+export class ConflictError extends HttpError {
+  constructor(message = 'Conflito com o estado atual') {
+    super(409, message)
+  }
+}
+
 export class ServiceUnavailableError extends HttpError {
   constructor(message = 'Serviço indisponível') {
     super(503, message)

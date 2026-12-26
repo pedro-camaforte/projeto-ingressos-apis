@@ -12,13 +12,14 @@ type ArtistsControllerOptions = {
 export const artistsController: FastifyPluginAsyncZod<ArtistsControllerOptions> = async (app, { artistsService }) => {
 
   app.get('/admin/artists', {
-    onRequest: [app.authenticate],
+    onRequest: [app.authenticateAdmin],
     schema: {
       querystring: PaginationQueryDto,
       response: {
         200: PageResponseDto(ArtistResponseDto),
         400: ErrorResponseDto,
         401: ErrorResponseDto,
+        403: ErrorResponseDto,
       },
     },
   }, async (request) => {
@@ -26,12 +27,13 @@ export const artistsController: FastifyPluginAsyncZod<ArtistsControllerOptions> 
   })
 
   app.get('/admin/artists/:id', {
-    onRequest: [app.authenticate],
+    onRequest: [app.authenticateAdmin],
     schema: {
       params: z.object({ id: z.uuid() }),
       response: {
         200: ArtistResponseDto,
         401: ErrorResponseDto,
+        403: ErrorResponseDto,
         404: ErrorResponseDto,
       },
     },
@@ -40,13 +42,14 @@ export const artistsController: FastifyPluginAsyncZod<ArtistsControllerOptions> 
   })
 
   app.post('/admin/artists', {
-    onRequest: [app.authenticate],
+    onRequest: [app.authenticateAdmin],
     schema: {
       body: CreateArtistRequestDto,
       response: {
         201: ArtistResponseDto,
         400: ErrorResponseDto,
         401: ErrorResponseDto,
+        403: ErrorResponseDto,
       },
     },
   }, async (request, reply) => {
@@ -59,7 +62,7 @@ export const artistsController: FastifyPluginAsyncZod<ArtistsControllerOptions> 
   })
 
   app.patch('/admin/artists/:id', {
-    onRequest: [app.authenticate],
+    onRequest: [app.authenticateAdmin],
     schema: {
       params: z.object({ id: z.uuid() }),
       body: UpdateArtistRequestDto,
@@ -67,6 +70,7 @@ export const artistsController: FastifyPluginAsyncZod<ArtistsControllerOptions> 
         200: ArtistResponseDto,
         400: ErrorResponseDto,
         401: ErrorResponseDto,
+        403: ErrorResponseDto,
         404: ErrorResponseDto,
       },
     },
@@ -75,12 +79,13 @@ export const artistsController: FastifyPluginAsyncZod<ArtistsControllerOptions> 
   })
 
   app.delete('/admin/artists/:id', {
-    onRequest: [app.authenticate],
+    onRequest: [app.authenticateAdmin],
     schema: {
       params: z.object({ id: z.uuid() }),
       response: {
         204: z.null(),
         401: ErrorResponseDto,
+        403: ErrorResponseDto,
         404: ErrorResponseDto,
       },
     },

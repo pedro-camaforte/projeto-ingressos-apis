@@ -1,5 +1,5 @@
 import { randomUUIDv7 } from 'node:crypto'
-import { sqliteTable, integer, text } from 'drizzle-orm/sqlite-core'
+import { sqliteTable, integer, text, unique } from 'drizzle-orm/sqlite-core'
 import { Role } from '../auth/roles.ts'
 
 export const usersTable = sqliteTable('users', {
@@ -37,13 +37,33 @@ export const eventsTable = sqliteTable('events', {
 export type Event = typeof eventsTable.$inferSelect
 export type NewEvent = typeof eventsTable.$inferInsert
 
-export const ticketsTable = sqliteTable('tickets', {
+// O preço de cada setor num evento: o mesmo local recebe shows com preços diferentes.
+// name é o nome do setor no layout do venues (ex.: Pista Premium).
+export const sectorsTable = sqliteTable('sectors', {
   id: text().primaryKey().$defaultFn(() => randomUUIDv7()),
   eventId: text().notNull().references(() => eventsTable.id),
-  userId: text().notNull().references(() => usersTable.id),
+  name: text().notNull(),
   price: integer().notNull(), // em centavos: R$ 150,00 = 15000
+}, (table) => [unique().on(table.eventId, table.name)])
+
+export type Sector = typeof sectorsTable.$inferSelect
+
+// Uma compra tem um ou mais ingressos
+export const purchasesTable = sqliteTable('purchases', {
+  id: text().primaryKey().$defaultFn(() => randomUUIDv7()),
+  userId: text().notNull().references(() => usersTable.id),
   purchasedAt: text().notNull().$defaultFn(() => new Date().toISOString()),
 })
+
+export type Purchase = typeof purchasesTable.$inferSelect
+
+export const ticketsTable = sqliteTable('tickets', {
+  id: text().primaryKey().$defaultFn(() => randomUUIDv7()),
+  purchaseId: text().notNull().references(() => purchasesTable.id),
+  eventId: text().notNull().references(() => eventsTable.id),
+  seatId: integer().notNull(), // id do assento no venues-service. Sem chave estrangeira, como o venueId
+  price: integer().notNull(), // em centavos. O valor pago: não muda se o preço do setor mudar depois
+}, (table) => [unique().on(table.eventId, table.seatId)]) // o mesmo lugar não é vendido duas vezes
 
 export type Ticket = typeof ticketsTable.$inferSelect
 

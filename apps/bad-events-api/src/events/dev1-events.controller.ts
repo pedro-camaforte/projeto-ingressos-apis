@@ -11,7 +11,7 @@ type Dev1EventsControllerOptions = {
 
 export const dev1EventsController: FastifyPluginAsync<Dev1EventsControllerOptions> = async (app, { eventsService }) => {
 
-  app.post<{ Body: CreateEventRequestDto }>('/cadastrarEvento', { onRequest: [app.authenticate] }, async (request) => {
+  app.post<{ Body: CreateEventRequestDto }>('/cadastrarEvento', { onRequest: [app.authenticateAdmin] }, async (request) => {
     try {
       const evento = await eventsService.create(request.body)
       return { sucesso: true, evento }
@@ -20,13 +20,13 @@ export const dev1EventsController: FastifyPluginAsync<Dev1EventsControllerOption
     }
   })
 
-  app.post('/buscarEventos', { onRequest: [app.authenticate] }, async () => {
+  app.post('/buscarEventos', { onRequest: [app.authenticateAdmin] }, async () => {
     const eventos = (await eventsService.findMany({ page: 1, limit: 100 })).data
     return { sucesso: true, eventos }
   })
 
   // O id vem num cabeçalho
-  app.post<{ Headers: { id: string } }>('/buscarEventoPorId', { onRequest: [app.authenticate] }, async (request) => {
+  app.post<{ Headers: { id: string } }>('/buscarEventoPorId', { onRequest: [app.authenticateAdmin] }, async (request) => {
     try {
       const evento = await eventsService.findOne(request.headers.id)
       return { sucesso: true, evento }
@@ -35,7 +35,7 @@ export const dev1EventsController: FastifyPluginAsync<Dev1EventsControllerOption
     }
   })
 
-  app.post<{ Body: { name: string } }>('/buscarEventoPorNome', { onRequest: [app.authenticate] }, async (request) => {
+  app.post<{ Body: { name: string } }>('/buscarEventoPorNome', { onRequest: [app.authenticateAdmin] }, async (request) => {
     const eventos = (await eventsService.findMany({ page: 1, limit: 100 })).data
     const evento = eventos.find((evento) => evento.name === request.body.name)
 
@@ -46,7 +46,7 @@ export const dev1EventsController: FastifyPluginAsync<Dev1EventsControllerOption
     return { sucesso: true, evento }
   })
 
-  app.post<{ Body: UpdateEventRequestDto & { id: string } }>('/atualizarEvento', { onRequest: [app.authenticate] }, async (request) => {
+  app.post<{ Body: UpdateEventRequestDto & { id: string } }>('/atualizarEvento', { onRequest: [app.authenticateAdmin] }, async (request) => {
     try {
       const { id, ...data } = request.body
       const evento = await eventsService.update(id, data)
@@ -56,7 +56,7 @@ export const dev1EventsController: FastifyPluginAsync<Dev1EventsControllerOption
     }
   })
 
-  app.post<{ Body: { id: string } }>('/desativarEventoAgora', { onRequest: [app.authenticate] }, async (request) => {
+  app.post<{ Body: { id: string } }>('/desativarEventoAgora', { onRequest: [app.authenticateAdmin] }, async (request) => {
     try {
       await eventsService.update(request.body.id, { active: false })
       return { sucesso: true }
@@ -65,7 +65,7 @@ export const dev1EventsController: FastifyPluginAsync<Dev1EventsControllerOption
     }
   })
 
-  app.post<{ Body: { id: string } }>('/apagarEvento', { onRequest: [app.authenticate] }, async (request) => {
+  app.post<{ Body: { id: string } }>('/apagarEvento', { onRequest: [app.authenticateAdmin] }, async (request) => {
     try {
       await eventsService.delete(request.body.id)
       return { sucesso: true }

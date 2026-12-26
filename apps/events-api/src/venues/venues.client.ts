@@ -1,5 +1,5 @@
 import { credentials, Metadata, status, type ServiceError } from '@grpc/grpc-js'
-import { VenuesServiceClient, type Layout, type Venue } from '../gen/venues.ts'
+import { VenuesServiceClient, type Layout, type Seat, type Venue } from '../gen/venues.ts'
 import { GatewayTimeoutError, InternalServerError, NotFoundError, ServiceUnavailableError } from '../errors/http-errors.ts'
 
 // Prazo de cada chamada ao venues. Sem deadline, um venues travado deixaria a Ana esperando para sempre.
@@ -46,6 +46,21 @@ export class VenuesClient {
         }
 
         resolve(layout)
+      })
+    })
+  }
+
+  // Só os assentos pedidos. Os que não existem não voltam.
+  findSeats(venueId: string, seatIds: number[]): Promise<Seat[]> {
+    const deadline = Date.now() + DEADLINE_MS
+
+    return new Promise((resolve, reject) => {
+      this.client.getSeats({ venueId, seatIds }, new Metadata(), { deadline }, (error, response) => {
+        if (error) {
+          return reject(toHttpError(error, venueId))
+        }
+
+        resolve(response.seats)
       })
     })
   }

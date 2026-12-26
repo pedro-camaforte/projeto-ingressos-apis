@@ -11,7 +11,7 @@ type Dev2ArtistsControllerOptions = {
 
 export const dev2ArtistsController: FastifyPluginAsync<Dev2ArtistsControllerOptions> = async (app, { artistsService }) => {
 
-  app.put<{ Body: CreateArtistRequestDto }>('/artista_novo', { onRequest: [app.authenticate] }, async (request) => {
+  app.put<{ Body: CreateArtistRequestDto }>('/artista_novo', { onRequest: [app.authenticateAdmin] }, async (request) => {
     try {
       const artist = await artistsService.create(request.body)
       return { status: 'ok', data: artist }
@@ -20,11 +20,11 @@ export const dev2ArtistsController: FastifyPluginAsync<Dev2ArtistsControllerOpti
     }
   })
 
-  app.get('/Artistas/Listar', { onRequest: [app.authenticate] }, async () => {
+  app.get('/Artistas/Listar', { onRequest: [app.authenticateAdmin] }, async () => {
     return { status: 'ok', data: (await artistsService.findMany({ page: 1, limit: 100 })).data }
   })
 
-  app.get<{ Querystring: { id: string } }>('/removeArtist', { onRequest: [app.authenticate] }, async (request) => {
+  app.get<{ Querystring: { id: string } }>('/removeArtist', { onRequest: [app.authenticateAdmin] }, async (request) => {
     try {
       await artistsService.softDelete(request.query.id)
       return { status: 'ok' }

@@ -14,6 +14,8 @@ const envSchema = z.object({
   COOKIE_SECURE: z.stringbool().default(true),
   // Endereço do venues-service (gRPC)
   VENUES_ADDRESS: z.string().default('localhost:50051'),
+  // RabbitMQ: recebe as mensagens das compras
+  RABBITMQ_URL: z.string().default('amqp://localhost'),
 })
 
 export const env = envSchema.parse(process.env)

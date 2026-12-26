@@ -44,6 +44,19 @@ export interface Layout {
   seats: Seat[];
 }
 
+/**
+ * Só os assentos pedidos: a compra não precisa baixar os 10.000.
+ * Um id que não existe fica fora da resposta.
+ */
+export interface GetSeatsRequest {
+  venueId: string;
+  seatIds: number[];
+}
+
+export interface SeatList {
+  seats: Seat[];
+}
+
 export interface Seat {
   id: number;
   sector: string;
@@ -411,6 +424,180 @@ export const Layout: MessageFns<Layout> = {
   },
 };
 
+function createBaseGetSeatsRequest(): GetSeatsRequest {
+  return { venueId: "", seatIds: [] };
+}
+
+export const GetSeatsRequest: MessageFns<GetSeatsRequest> = {
+  encode(message: GetSeatsRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.venueId !== "") {
+      writer.uint32(10).string(message.venueId);
+    }
+    if (message.seatIds.length !== 0) {
+      writer.uint32(18).fork();
+      for (const v of message.seatIds) {
+        writer.int32(v);
+      }
+      writer.join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): GetSeatsRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseGetSeatsRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.venueId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag === 16) {
+              message.seatIds.push(reader.int32());
+
+              continue;
+            }
+
+            if (tag === 18) {
+              const end2 = reader.uint32() + reader.pos;
+              while (reader.pos < end2) {
+                message.seatIds.push(reader.int32());
+              }
+
+              continue;
+            }
+
+            break;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): GetSeatsRequest {
+    return {
+      venueId: isSet(object.venueId)
+        ? globalThis.String(object.venueId)
+        : isSet(object.venue_id)
+        ? globalThis.String(object.venue_id)
+        : "",
+      seatIds: globalThis.Array.isArray(object?.seatIds)
+        ? object.seatIds.map((e: any) => globalThis.Number(e))
+        : globalThis.Array.isArray(object?.seat_ids)
+        ? object.seat_ids.map((e: any) => globalThis.Number(e))
+        : [],
+    };
+  },
+
+  toJSON(message: GetSeatsRequest): unknown {
+    const obj: any = {};
+    if (message.venueId !== "") {
+      obj.venueId = message.venueId;
+    }
+    if (message.seatIds?.length) {
+      obj.seatIds = message.seatIds.map((e) => Math.round(e));
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<GetSeatsRequest>, I>>(base?: I): GetSeatsRequest {
+    return GetSeatsRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<GetSeatsRequest>, I>>(object: I): GetSeatsRequest {
+    const message = createBaseGetSeatsRequest();
+    message.venueId = object.venueId ?? "";
+    message.seatIds = object.seatIds?.map((e) => e) || [];
+    return message;
+  },
+};
+
+function createBaseSeatList(): SeatList {
+  return { seats: [] };
+}
+
+export const SeatList: MessageFns<SeatList> = {
+  encode(message: SeatList, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    for (const v of message.seats) {
+      Seat.encode(v!, writer.uint32(10).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): SeatList {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseSeatList();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.seats.push(Seat.decode(reader, reader.uint32()));
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): SeatList {
+    return { seats: globalThis.Array.isArray(object?.seats) ? object.seats.map((e: any) => Seat.fromJSON(e)) : [] };
+  },
+
+  toJSON(message: SeatList): unknown {
+    const obj: any = {};
+    if (message.seats?.length) {
+      obj.seats = message.seats.map((e) => Seat.toJSON(e));
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<SeatList>, I>>(base?: I): SeatList {
+    return SeatList.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<SeatList>, I>>(object: I): SeatList {
+    const message = createBaseSeatList();
+    message.seats = object.seats?.map((e) => Seat.fromPartial(e)) || [];
+    return message;
+  },
+};
+
 function createBaseSeat(): Seat {
   return { id: 0, sector: "", row: "", number: 0, category: "", x: 0, y: 0, accessible: false };
 }
@@ -613,11 +800,21 @@ export const VenuesServiceService = {
     responseSerialize: (value: Layout): Buffer => Buffer.from(Layout.encode(value).finish()),
     responseDeserialize: (value: Buffer): Layout => Layout.decode(value),
   },
+  getSeats: {
+    path: "/venues.v1.VenuesService/GetSeats" as const,
+    requestStream: false as const,
+    responseStream: false as const,
+    requestSerialize: (value: GetSeatsRequest): Buffer => Buffer.from(GetSeatsRequest.encode(value).finish()),
+    requestDeserialize: (value: Buffer): GetSeatsRequest => GetSeatsRequest.decode(value),
+    responseSerialize: (value: SeatList): Buffer => Buffer.from(SeatList.encode(value).finish()),
+    responseDeserialize: (value: Buffer): SeatList => SeatList.decode(value),
+  },
 } as const;
 
 export interface VenuesServiceServer extends UntypedServiceImplementation {
   getVenue: handleUnaryCall<GetVenueRequest, Venue>;
   getLayout: handleUnaryCall<GetLayoutRequest, Layout>;
+  getSeats: handleUnaryCall<GetSeatsRequest, SeatList>;
 }
 
 export interface VenuesServiceClient extends Client {
@@ -647,6 +844,21 @@ export interface VenuesServiceClient extends Client {
     metadata: Metadata,
     options: Partial<CallOptions>,
     callback: (error: ServiceError | null, response: Layout) => void,
+  ): ClientUnaryCall;
+  getSeats(
+    request: GetSeatsRequest,
+    callback: (error: ServiceError | null, response: SeatList) => void,
+  ): ClientUnaryCall;
+  getSeats(
+    request: GetSeatsRequest,
+    metadata: Metadata,
+    callback: (error: ServiceError | null, response: SeatList) => void,
+  ): ClientUnaryCall;
+  getSeats(
+    request: GetSeatsRequest,
+    metadata: Metadata,
+    options: Partial<CallOptions>,
+    callback: (error: ServiceError | null, response: SeatList) => void,
   ): ClientUnaryCall;
 }
 

@@ -1,4 +1,4 @@
-// Papéis de quem usa o sistema. Hoje só a Carla (admin) existe; o user fica de exemplo.
+// Papéis de quem usa o sistema. Carla é admin; Ana é user (compra ingressos).
 export const Role = {
   ADMIN: 'admin',
   USER: 'user',

@@ -1,7 +1,7 @@
 import { and, count, eq, inArray } from 'drizzle-orm'
 import type { Db } from '../db/client.ts'
-import { artistsTable, eventsTable, type Event } from '../db/schema.ts'
-import { BadRequestError, InternalServerError, NotFoundError } from '../errors/http-errors.ts'
+import { artistsTable, eventsTable, sectorsTable, ticketsTable, type Event } from '../db/schema.ts'
+import { BadRequestError, ConflictError, InternalServerError, NotFoundError } from '../errors/http-errors.ts'
 import { slugify } from '../utils/slugify.ts'
 import type { CreateEventRequestDto, UpdateEventRequestDto } from './dtos/event.dto.ts'
 import type { VenuesClient } from '../venues/venues.client.ts'
@@ -136,7 +136,7 @@ export class EventsService {
       throw new BadRequestError('Envie pelo menos um campo para atualizar')
     }
 
-    await this.findOne(id)
+    const current = await this.findOne(id)
 
     if (data.artistId) {
       await this.ensureArtistExists(data.artistId)
@@ -144,6 +144,11 @@ export class EventsService {
 
     if (data.venueId) {
       await this.ensureVenueExists(data.venueId)
+    }
+
+    // O ingresso guarda o assento: em outro local, o mesmo id seria outro lugar
+    if (data.venueId !== undefined && data.venueId !== current.venueId && await this.hasTickets(id)) {
+      throw new ConflictError('O evento já tem ingressos vendidos: o local não pode mudar')
     }
 
     const [event] = await this.db
@@ -162,9 +167,25 @@ export class EventsService {
   async delete(id: string): Promise<void> {
     await this.findOne(id)
 
-    await this.db
-      .delete(eventsTable)
-      .where(eq(eventsTable.id, id))
+    if (await this.hasTickets(id)) {
+      throw new ConflictError('O evento já tem ingressos vendidos: desative em vez de remover')
+    }
+
+    // Os setores são do evento: saem junto com ele
+    this.db.transaction((tx) => {
+      tx.delete(sectorsTable).where(eq(sectorsTable.eventId, id)).run()
+      tx.delete(eventsTable).where(eq(eventsTable.id, id)).run()
+    })
+  }
+
+  private async hasTickets(eventId: string): Promise<boolean> {
+    const [ticket] = await this.db
+      .select({ id: ticketsTable.id })
+      .from(ticketsTable)
+      .where(eq(ticketsTable.eventId, eventId))
+      .limit(1)
+
+    return ticket !== undefined
   }
 
   private async ensureArtistExists(artistId: string): Promise<void> {

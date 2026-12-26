@@ -12,13 +12,14 @@ type EventsControllerOptions = {
 export const eventsController: FastifyPluginAsyncZod<EventsControllerOptions> = async (app, { eventsService }) => {
 
   app.get('/admin/events', {
-    onRequest: [app.authenticate],
+    onRequest: [app.authenticateAdmin],
     schema: {
       querystring: PaginationQueryDto,
       response: {
         200: PageResponseDto(EventResponseDto),
         400: ErrorResponseDto,
         401: ErrorResponseDto,
+        403: ErrorResponseDto,
       },
     },
   }, async (request) => {
@@ -26,12 +27,13 @@ export const eventsController: FastifyPluginAsyncZod<EventsControllerOptions> = 
   })
 
   app.get('/admin/events/:id', {
-    onRequest: [app.authenticate],
+    onRequest: [app.authenticateAdmin],
     schema: {
       params: z.object({ id: z.uuid() }),
       response: {
         200: EventResponseDto,
         401: ErrorResponseDto,
+        403: ErrorResponseDto,
         404: ErrorResponseDto,
       },
     },
@@ -40,13 +42,14 @@ export const eventsController: FastifyPluginAsyncZod<EventsControllerOptions> = 
   })
 
   app.post('/admin/events', {
-    onRequest: [app.authenticate],
+    onRequest: [app.authenticateAdmin],
     schema: {
       body: CreateEventRequestDto,
       response: {
         201: EventResponseDto,
         400: ErrorResponseDto,
         401: ErrorResponseDto,
+        403: ErrorResponseDto,
       },
     },
   }, async (request, reply) => {
@@ -59,7 +62,7 @@ export const eventsController: FastifyPluginAsyncZod<EventsControllerOptions> = 
   })
 
   app.patch('/admin/events/:id', {
-    onRequest: [app.authenticate],
+    onRequest: [app.authenticateAdmin],
     schema: {
       params: z.object({ id: z.uuid() }),
       body: UpdateEventRequestDto,
@@ -67,6 +70,7 @@ export const eventsController: FastifyPluginAsyncZod<EventsControllerOptions> = 
         200: EventResponseDto,
         400: ErrorResponseDto,
         401: ErrorResponseDto,
+        403: ErrorResponseDto,
         404: ErrorResponseDto,
       },
     },
@@ -75,13 +79,15 @@ export const eventsController: FastifyPluginAsyncZod<EventsControllerOptions> = 
   })
 
   app.delete('/admin/events/:id', {
-    onRequest: [app.authenticate],
+    onRequest: [app.authenticateAdmin],
     schema: {
       params: z.object({ id: z.uuid() }),
       response: {
         204: z.null(),
         401: ErrorResponseDto,
+        403: ErrorResponseDto,
         404: ErrorResponseDto,
+        409: ErrorResponseDto,
       },
     },
   }, async (request, reply) => {

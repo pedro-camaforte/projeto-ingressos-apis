@@ -39,4 +39,15 @@ export const createVenuesHandlers = (delayMs: number): VenuesServiceServer => ({
 
     callback(null, layout)
   },
+
+  getSeats: (call, callback) => {
+    const { venueId, seatIds } = call.request
+    const layout = layouts.get(venueId)
+
+    if (!layout) {
+      return callback({ code: status.NOT_FOUND, details: `Local ${venueId} não encontrado` })
+    }
+
+    callback(null, { seats: layout.seats.filter((seat) => seatIds.includes(seat.id)) })
+  },
 })

@@ -1,0 +1,118 @@
+@baseUrl = http://localhost:3000
+@slug = whindersson-nunes-em-sao-paulo
+
+# Precisa de: docker compose up -d, npm run dev:venues, npm run dev:notifications e npm run dev:events
+# E-mails: http://localhost:8025 · Painel do RabbitMQ: http://localhost:15672
+
+### ─────────── Carla define o preço dos setores ───────────
+
+### Login da Carla (admin)
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+    "email": "carla@ingressos.com.br",
+    "password": "sua-senha"
+}
+
+### O evento (o id sai daqui)
+# @name event
+GET {{baseUrl}}/events/{{slug}}
+
+### Pista Premium: R$ 350,00. De novo com o mesmo nome: 400
+POST {{baseUrl}}/admin/events/{{event.response.body.$.id}}/sectors
+Content-Type: application/json
+
+{
+    "name": "Pista Premium",
+    "price": 35000
+}
+
+### Camarote: R$ 900,00
+POST {{baseUrl}}/admin/events/{{event.response.body.$.id}}/sectors
+Content-Type: application/json
+
+{
+    "name": "Camarote",
+    "price": 90000
+}
+
+### ─────────── Ana compra ───────────
+
+### Login da Ana (o cookie dela substitui o da Carla)
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+    "email": "ana@exemplo.com",
+    "password": "sua-senha"
+}
+
+### Setores do evento, com o preço de cada um (os ids das compras saem daqui)
+# @name sectors
+GET {{baseUrl}}/events/{{slug}}/sectors
+
+### Compra dois lugares na Pista Premium: 201. De novo: 409 (já vendidos). Para outra compra, troque os números
+POST {{baseUrl}}/events/{{slug}}/purchases
+Content-Type: application/json
+
+{
+    "sectors": [
+        { "id": "{{sectors.response.body.$[0].id}}", "seatIds": [8802, 8803] }
+    ]
+}
+
+### Um lugar já vendido e um livre: 409, e o livre continua livre (ou leva todos, ou nenhum)
+POST {{baseUrl}}/events/{{slug}}/purchases
+Content-Type: application/json
+
+{
+    "sectors": [
+        { "id": "{{sectors.response.body.$[0].id}}", "seatIds": [8803, 8804] }
+    ]
+}
+
+### Uma compra com dois setores, Pista Premium e Camarote: 201, e um e-mail só
+POST {{baseUrl}}/events/{{slug}}/purchases
+Content-Type: application/json
+
+{
+    "sectors": [
+        { "id": "{{sectors.response.body.$[0].id}}", "seatIds": [8810] },
+        { "id": "{{sectors.response.body.$[1].id}}", "seatIds": [7502] }
+    ]
+}
+
+### Assento que não existe no local: 400
+POST {{baseUrl}}/events/{{slug}}/purchases
+Content-Type: application/json
+
+{
+    "sectors": [
+        { "id": "{{sectors.response.body.$[0].id}}", "seatIds": [99999] }
+    ]
+}
+
+### Setor da Pista Premium com um assento do Camarote (mais caro): 400
+POST {{baseUrl}}/events/{{slug}}/purchases
+Content-Type: application/json
+
+{
+    "sectors": [
+        { "id": "{{sectors.response.body.$[0].id}}", "seatIds": [7503] }
+    ]
+}
+
+### Ana logada numa rota de admin: 403
+GET {{baseUrl}}/admin/events
+
+### Compra sem login: 401
+# @no-cookie-jar
+POST {{baseUrl}}/events/{{slug}}/purchases
+Content-Type: application/json
+
+{
+    "sectors": [
+        { "id": "{{sectors.response.body.$[0].id}}", "seatIds": [8805] }
+    ]
+}

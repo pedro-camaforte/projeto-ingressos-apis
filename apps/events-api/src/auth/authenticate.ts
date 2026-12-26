@@ -1,17 +1,19 @@
 import type { FastifyRequest } from 'fastify'
-import { UnauthorizedError } from '../errors/http-errors.ts'
+import { ForbiddenError, UnauthorizedError } from '../errors/http-errors.ts'
 import { getCookie } from '../utils/cookies.ts'
 import type { AuthService, TokenPayload } from './auth.service.ts'
+import { Role } from './roles.ts'
 
 export const AUTH_COOKIE = 'auth-token'
 
-// Ensina o TypeScript que o Fastify ganhou app.authenticate e request.user
+// Ensina o TypeScript que o Fastify ganhou app.authenticate, app.authenticateAdmin e request.user
 declare module 'fastify' {
   interface FastifyInstance {
     authenticate: (request: FastifyRequest) => Promise<void>
+    authenticateAdmin: (request: FastifyRequest) => Promise<void>
   }
   interface FastifyRequest {
-    user: TokenPayload | null
+    user: TokenPayload // preenchido pelo authenticate: só use em rota privada
   }
 }
 
@@ -26,5 +28,18 @@ export function createAuthenticate(authService: AuthService) {
     }
 
     request.user = await authService.verify(token)
+  }
+}
+
+// Para as rotas /admin: além do login, exige o papel de admin. A Ana logada recebe 403.
+export function createAuthenticateAdmin(authService: AuthService) {
+  const authenticate = createAuthenticate(authService)
+
+  return async (request: FastifyRequest) => {
+    await authenticate(request)
+
+    if (request.user.role !== Role.ADMIN) {
+      throw new ForbiddenError('Só admin')
+    }
   }
 }

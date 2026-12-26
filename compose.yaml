@@ -1,0 +1,14 @@
+# Sobe com: docker compose up -d
+services:
+  rabbitmq:
+    image: rabbitmq:4-management
+    ports:
+      - "5672:5672"   # AMQP: por onde os serviços publicam e consomem
+      - "15672:15672" # painel web (usuário e senha: guest)
+
+  # Servidor de e-mail de teste: recebe tudo e não manda nada para fora
+  mailpit:
+    image: axllent/mailpit
+    ports:
+      - "1025:1025" # SMTP
+      - "8025:8025" # caixa de entrada no navegador

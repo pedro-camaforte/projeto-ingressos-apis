@@ -6,6 +6,7 @@ package venues.v1;
 service VenuesService {
   rpc GetVenue (GetVenueRequest) returns (Venue);
   rpc GetLayout (GetLayoutRequest) returns (Layout);
+  rpc GetSeats (GetSeatsRequest) returns (SeatList);
 }
 
 // Só os dados do local, sem os assentos: para conferir se ele existe ou mostrar a capacidade
@@ -27,6 +28,17 @@ message Layout {
   string venue_id = 1;
   string name = 2;
   repeated Seat seats = 3;
+}
+
+// Só os assentos pedidos: a compra não precisa baixar os 10.000.
+// Um id que não existe fica fora da resposta.
+message GetSeatsRequest {
+  string venue_id = 1;
+  repeated int32 seat_ids = 2;
+}
+
+message SeatList {
+  repeated Seat seats = 1;
 }
 
 message Seat {

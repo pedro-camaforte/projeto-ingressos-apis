@@ -8,7 +8,7 @@ import { serializerCompiler, validatorCompiler } from 'fastify-type-provider-zod
 import { db } from './db.ts'
 import { AuthService } from '../../events-api/src/auth/auth.service.ts'
 import { authController } from '../../events-api/src/auth/auth.controller.ts'
-import { createAuthenticate } from '../../events-api/src/auth/authenticate.ts'
+import { createAuthenticate, createAuthenticateAdmin } from '../../events-api/src/auth/authenticate.ts'
 import { EventsService } from '../../events-api/src/events/events.service.ts'
 import { VenuesClient } from '../../events-api/src/venues/venues.client.ts'
 import { ArtistsService } from '../../events-api/src/artists/artists.service.ts'
@@ -29,8 +29,9 @@ const eventsService = new EventsService(db, new VenuesClient(process.env.VENUES_
 const artistsService = new ArtistsService(db)
 
 // Login igual ao da events-api
-app.decorateRequest('user', null)
+app.decorateRequest('user')
 app.decorate('authenticate', createAuthenticate(authService))
+app.decorate('authenticateAdmin', createAuthenticateAdmin(authService))
 app.register(authController, { authService, secureCookie: false })
 
 // Controllers: cada dev com o seu jeito
