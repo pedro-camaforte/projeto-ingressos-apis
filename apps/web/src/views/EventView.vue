@@ -4,6 +4,7 @@ import { useRoute } from 'vue-router'
 import { api } from '../api.js'
 import { coverStyle, longDate, money, shortDate, time } from '../format.js'
 import { forgetUser, openLogin, session } from '../session.js'
+import { visitorId } from '../visitor.js'
 import { useCountUp } from '../countUp.js'
 import SectorMap from '../components/SectorMap.vue'
 import SeatGrid from '../components/SeatGrid.vue'
@@ -77,7 +78,11 @@ async function pickSector(name) {
   seatsPanel.value.scrollIntoView({ block: 'start', behavior: smooth ? 'smooth' : 'auto' })
 }
 
+// Vai para o painel da Carla e para o antibot. Se falhar, a compra segue igual.
+const sendClick = () => api.click(slug, visitorId()).catch(() => {})
+
 function toggle(seat) {
+  sendClick()
   notice.value = ''
   if (selectedIds.value.has(seat.id)) {
     selected.value = selected.value.filter(({ id }) => id !== seat.id)

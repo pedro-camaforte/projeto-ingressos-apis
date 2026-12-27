@@ -34,5 +34,21 @@ export const api = {
   findEvent: (slug) => request('GET', `/events/${slug}`),
   listSectors: (slug) => request('GET', `/events/${slug}/sectors`),
   findSeatMap: (slug) => request('GET', `/events/${slug}/seats`),
+  click: (slug, visitorId) => request('POST', `/events/${slug}/clicks`, { visitorId }),
   purchase: (slug, sectors) => request('POST', `/events/${slug}/purchases`, { sectors }),
+}
+
+// Rotas da Carla: precisam do login de admin
+export const adminApi = {
+  listEvents: (page) => request('GET', `/admin/events?page=${page}&limit=20`),
+  createEvent: (data) => request('POST', '/admin/events', data),
+  updateEvent: (id, data) => request('PATCH', `/admin/events/${id}`, data),
+  deleteEvent: (id) => request('DELETE', `/admin/events/${id}`),
+  listArtists: (page, limit = 20) => request('GET', `/admin/artists?page=${page}&limit=${limit}`),
+  createArtist: (data) => request('POST', '/admin/artists', data),
+  updateArtist: (id, data) => request('PATCH', `/admin/artists/${id}`, data),
+  listSectors: (eventId) => request('GET', `/admin/events/${eventId}/sectors`),
+  createSector: (eventId, data) => request('POST', `/admin/events/${eventId}/sectors`, data),
+  updateSector: (eventId, id, data) => request('PATCH', `/admin/events/${eventId}/sectors/${id}`, data),
+  deleteSector: (eventId, id) => request('DELETE', `/admin/events/${eventId}/sectors/${id}`),
 }
