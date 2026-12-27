@@ -34,12 +34,13 @@ export const api = {
   findEvent: (slug) => request('GET', `/events/${slug}`),
   listSectors: (slug) => request('GET', `/events/${slug}/sectors`),
   findSeatMap: (slug) => request('GET', `/events/${slug}/seats`),
-  click: (slug, visitorId) => request('POST', `/events/${slug}/clicks`, { visitorId }),
+  click: (slug) => request('POST', `/events/${slug}/clicks`),
   purchase: (slug, sectors) => request('POST', `/events/${slug}/purchases`, { sectors }),
 }
 
 // Rotas da Carla: precisam do login de admin
 export const adminApi = {
+  updateUserStatus: (id, status) => request('PATCH', `/admin/users/${id}`, { status }),
   listEvents: (page) => request('GET', `/admin/events?page=${page}&limit=20`),
   createEvent: (data) => request('POST', '/admin/events', data),
   updateEvent: (id, data) => request('PATCH', `/admin/events/${id}`, data),

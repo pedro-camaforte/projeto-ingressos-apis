@@ -9,16 +9,26 @@ const onError = useAdminErrors()
 let source
 
 const seconds = computed(() => panel.value?.seconds ?? [])
-const last = computed(() => seconds.value.at(-1) ?? { accepted: 0, refused: 0 })
-const sum = (field) => seconds.value.reduce((total, second) => total + second[field], 0)
-const accepted = computed(() => sum('accepted'))
-const refused = computed(() => sum('refused'))
-const scale = computed(() => Math.max(20, ...seconds.value.map((second) => second.accepted + second.refused)))
+const total = computed(() => seconds.value.reduce((sum, clicks) => sum + clicks, 0))
+const blocked = computed(() => panel.value?.blocked ?? [])
+const scale = computed(() => Math.max(20, ...seconds.value))
 const height = (clicks) => `${(clicks / scale.value) * 100}%`
-
 const number = new Intl.NumberFormat('pt-BR')
-const clock = (iso) => new Date(iso).toLocaleTimeString('pt-BR')
-const isBlocked = (visitorId) => panel.value.blocked.some((block) => block.visitorId === visitorId)
+
+const error = ref('')
+const unblocking = ref('')
+
+async function unblock(user) {
+  error.value = ''
+  unblocking.value = user.id
+  try {
+    await adminApi.updateUserStatus(user.id, 'active') // a próxima foto do painel já vem sem ele
+  } catch (err) {
+    error.value = onError(err)
+  } finally {
+    unblocking.value = ''
+  }
+}
 
 onMounted(async () => {
   document.title = 'Painel · Ingressos'
@@ -50,21 +60,17 @@ onUnmounted(() => source?.close())
   </div>
 
   <div class="stats">
-    <div class="ui-card stat"><span>Cliques por segundo</span><b class="num">{{ number.format(last.accepted) }}</b></div>
-    <div class="ui-card stat"><span>Aceitos no último minuto</span><b class="num">{{ number.format(accepted) }}</b></div>
-    <div class="ui-card stat"><span>Recusados no último minuto</span><b class="num" :class="{ bad: refused }">{{ number.format(refused) }}</b></div>
+    <div class="ui-card stat"><span>Cliques por segundo</span><b class="num">{{ number.format(seconds.at(-1) ?? 0) }}</b></div>
+    <div class="ui-card stat"><span>Cliques no último minuto</span><b class="num">{{ number.format(total) }}</b></div>
+    <div class="ui-card stat"><span>Contas bloqueadas</span><b class="num" :class="{ bad: blocked.length }">{{ number.format(blocked.length) }}</b></div>
   </div>
 
   <section class="ui-card panel chart-card">
-    <div class="row-between">
-      <h2>Último minuto</h2>
-      <ul class="chart-legend"><li><i class="bar-ok" />Aceitos</li><li><i class="bar-bad" />Recusados pelo antibot</li></ul>
-    </div>
-    <div class="chart" role="img" :aria-label="`Último minuto: ${accepted} cliques aceitos e ${refused} recusados`">
+    <h2>Último minuto</h2>
+    <div class="chart" role="img" :aria-label="`${total} cliques no último minuto`">
       <span class="chart-max num">{{ number.format(scale) }}/s</span>
-      <div v-for="(second, i) in seconds" :key="i" class="chart-col">
-        <i class="bar-bad" :style="{ height: height(second.refused) }" />
-        <i class="bar-ok" :style="{ height: height(second.accepted) }" />
+      <div v-for="(clicks, i) in seconds" :key="i" class="chart-col">
+        <i class="bar-ok" :style="{ height: height(clicks) }" />
       </div>
     </div>
     <div class="row-between ui-hint"><span>há 60 s</span><span>agora</span></div>
@@ -75,19 +81,23 @@ onUnmounted(() => source?.close())
       <h2>Quem mais clica <small>últimos 5 s</small></h2>
       <p v-if="!panel?.mostActive.length" class="ui-hint">Nenhum clique agora.</p>
       <ul v-else class="rank">
-        <li v-for="{ visitorId, clicks } in panel.mostActive" :key="visitorId">
-          <span>{{ visitorId }}</span>
-          <span v-if="isBlocked(visitorId)" class="ui-badge amber">Bloqueado</span>
-          <b class="num">{{ clicks }}</b>
+        <li v-for="user in panel.mostActive" :key="user.id">
+          <span>{{ user.name }}</span>
+          <span v-if="user.status === 'blocked'" class="ui-badge amber">Bloqueado</span>
+          <b class="num">{{ number.format(user.clicks) }}</b>
         </li>
       </ul>
     </section>
     <section class="ui-card panel">
-      <h2>Bloqueados pelo antibot <small>mais recentes</small></h2>
-      <p v-if="!panel?.blocked.length" class="ui-hint">Nenhum visitante bloqueado.</p>
+      <h2>Contas bloqueadas <small>não compram</small></h2>
+      <p v-if="!blocked.length" class="ui-hint">Nenhuma conta bloqueada.</p>
       <ul v-else class="rank" aria-live="polite">
-        <li v-for="{ visitorId, at } in panel.blocked" :key="visitorId" class="ui-up"><span>{{ visitorId }}</span><span class="num">{{ clock(at) }}</span></li>
+        <li v-for="user in blocked" :key="user.id" class="ui-up">
+          <span>{{ user.name }}<br /><small class="ui-hint">{{ user.email }}</small></span>
+          <button class="ui-btn outline" :disabled="unblocking === user.id" @click="unblock(user)">Desbloquear</button>
+        </li>
       </ul>
+      <p v-if="error" class="ui-error" role="alert">{{ error }}</p>
     </section>
   </div>
 </template>
