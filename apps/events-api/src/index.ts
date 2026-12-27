@@ -19,6 +19,13 @@ import { sectorsController } from './sectors/sectors.controller.ts'
 import { PurchasesService } from './purchases/purchases.service.ts'
 import { purchasesController } from './purchases/purchases.controller.ts'
 import { MessagePublisher } from './messaging/message-publisher.ts'
+import { ClicksProducer } from './clicks/clicks.producer.ts'
+import { BlocksConsumer } from './clicks/blocks.consumer.ts'
+import { ClicksPanel } from './clicks/clicks-panel.ts'
+import { adminClicksController } from './clicks/admin-clicks.controller.ts'
+import { clicksController } from './clicks/clicks.controller.ts'
+import { UsersService } from './users/users.service.ts'
+import { usersController } from './users/users.controller.ts'
 import { PartnersService } from './partners/partners.service.ts'
 import { graphqlController } from './graphql/graphql.controller.ts'
 
@@ -49,6 +56,10 @@ const partnersService = new PartnersService(db)
 const sectorsService = new SectorsService(db, eventsService)
 const publisher = new MessagePublisher(env.RABBITMQ_URL, app.log)
 const purchasesService = new PurchasesService(db, eventsService, venuesClient, publisher)
+const clicksProducer = new ClicksProducer(env.KAFKA_BROKERS, app.log)
+const usersService = new UsersService(db)
+const blocksConsumer = new BlocksConsumer(env.KAFKA_BROKERS, usersService, app.log)
+const clicksPanel = new ClicksPanel(env.KAFKA_BROKERS, usersService, app.log)
 
 // Autenticação: app.authenticate (logado) e app.authenticateAdmin (só admin) ficam disponíveis para as rotas privadas (antes de registrar os controllers)
 app.decorateRequest('user')
@@ -61,7 +72,10 @@ app.register(eventsController, { eventsService })
 app.register(publicEventsController, { eventsService })
 app.register(artistsController, { artistsService })
 app.register(sectorsController, { sectorsService })
-app.register(purchasesController, { purchasesService })
+app.register(purchasesController, { purchasesService, clicksProducer })
+app.register(clicksController, { clicksProducer })
+app.register(usersController, { usersService })
+app.register(adminClicksController, { clicksPanel })
 
 // GraphQL dos parceiros: usa os mesmos services do REST
 app.register(graphqlController, { authService, partnersService, eventsService, artistsService, ticketsService, venuesClient })
@@ -69,6 +83,8 @@ app.register(graphqlController, { authService, partnersService, eventsService, a
 const bootstrap = async () => {
   try {
     await publisher.connect()
+    blocksConsumer.listen() // sem await: a API não espera o Kafka para subir
+    clicksPanel.listen()
     await app.listen({ port: 3000 })
   } catch (error) {
     app.log.error(error)

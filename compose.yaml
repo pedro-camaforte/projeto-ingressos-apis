@@ -6,6 +6,14 @@ services:
       - "5672:5672"   # AMQP: por onde os serviços publicam e consomem
       - "15672:15672" # painel web (usuário e senha: guest)
 
+  # Um nó só, para estudar. Em produção são 3 ou mais, com réplicas.
+  kafka:
+    image: apache/kafka:4.2.2
+    ports:
+      - "9092:9092" # por onde os serviços publicam e consomem
+    environment:
+      KAFKA_HEAP_OPTS: "-Xms256m -Xmx512m" # limita a memória do Java
+
   # Servidor de e-mail de teste: recebe tudo e não manda nada para fora
   mailpit:
     image: axllent/mailpit

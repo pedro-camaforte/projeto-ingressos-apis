@@ -1,10 +1,11 @@
 import { and, eq, inArray } from 'drizzle-orm'
 import type { Db } from '../db/client.ts'
 import { purchasesTable, sectorsTable, ticketsTable, usersTable, type Event, type Sector } from '../db/schema.ts'
-import { BadRequestError, ConflictError, NotFoundError, UnauthorizedError } from '../errors/http-errors.ts'
+import { BadRequestError, ConflictError, ForbiddenError, NotFoundError, UnauthorizedError } from '../errors/http-errors.ts'
 import type { EventsService } from '../events/events.service.ts'
 import type { Seat } from '../gen/venues.ts'
 import type { MessagePublisher } from '../messaging/message-publisher.ts'
+import { UserStatus } from '../users/user-status.ts'
 import type { VenuesClient } from '../venues/venues.client.ts'
 import type { PurchaseResponseDto, SelectedSector } from './dtos/purchase.dto.ts'
 import { PURCHASE_CREATED, type PurchaseCreatedMessage } from './purchase-created.message.ts'
@@ -129,7 +130,7 @@ export class PurchasesService {
 
   private async findBuyer(userId: string): Promise<{ name: string; email: string }> {
     const [buyer] = await this.db
-      .select({ name: usersTable.name, email: usersTable.email })
+      .select({ name: usersTable.name, email: usersTable.email, status: usersTable.status })
       .from(usersTable)
       .where(eq(usersTable.id, userId))
       .limit(1)
@@ -138,6 +139,11 @@ export class PurchasesService {
       throw new UnauthorizedError('Usuário do token não existe mais')
     }
 
-    return buyer
+    // Vem do banco, não do token: o token vale 24 horas, e o bloqueio precisa valer agora
+    if (buyer.status === UserStatus.BLOCKED) {
+      throw new ForbiddenError('Conta bloqueada por atividade suspeita')
+    }
+
+    return { name: buyer.name, email: buyer.email }
   }
 }

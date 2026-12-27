@@ -1,6 +1,7 @@
 import { randomUUIDv7 } from 'node:crypto'
 import { sqliteTable, integer, text, unique } from 'drizzle-orm/sqlite-core'
 import { Role } from '../auth/roles.ts'
+import { UserStatus } from '../users/user-status.ts'
 
 export const usersTable = sqliteTable('users', {
   id: text().primaryKey().$defaultFn(() => randomUUIDv7()),
@@ -8,6 +9,7 @@ export const usersTable = sqliteTable('users', {
   email: text().unique().notNull(),
   password: text().notNull(),
   role: text({ enum: [Role.ADMIN, Role.USER] }).notNull().default(Role.USER),
+  status: text({ enum: [UserStatus.ACTIVE, UserStatus.BLOCKED] }).notNull().default(UserStatus.ACTIVE), // o antibot bloqueia, a Carla desbloqueia
 })
 
 export type User = typeof usersTable.$inferSelect

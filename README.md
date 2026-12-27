@@ -15,7 +15,7 @@ Quem usa a plataforma:
 | Node.js    | 26 (LTS) ou mais nova | rodar o projeto |
 | npm        | vem junto com o Node | instalar os pacotes |
 | Git        | qualquer uma recente | clonar o repositório |
-| Docker     | qualquer uma recente | rodar o RabbitMQ e o Mailpit (só para a compra de ingresso) |
+| Docker     | qualquer uma recente | rodar o RabbitMQ e o Mailpit (compra de ingresso) e o Kafka (cliques) |
 
 TypeScript **não** precisa ser instalado na máquina: ele vem como pacote do projeto (passo 4).
 
@@ -100,6 +100,8 @@ projeto-ingressos-apis/
 │   │   │   ├── sectors/   o preço de cada setor em cada evento
 │   │   │   ├── purchases/ a compra: grava os ingressos e publica purchase.created
 │   │   │   ├── messaging/ conexão com o RabbitMQ e publicação das mensagens
+│   │   │   ├── clicks/    cliques no Kafka: publica, lê os avisos de bloqueio e alimenta o painel ao vivo
+│   │   │   ├── users/     status do usuário: bloqueado não compra
 │   │   │   ├── tickets/   vendidos e receita por evento (campos de admin no GraphQL)
 │   │   │   ├── partners/  parceiros e as chaves de API deles
 │   │   │   ├── venues/    cliente gRPC do venues-service e o formato do layout (dtos/)
@@ -119,7 +121,12 @@ projeto-ingressos-apis/
 │   │       ├── emails.consumer.ts  consome, confirma (ack) e trata as falhas
 │   │       ├── purchase-email.ts   formato da mensagem e o envio do e-mail
 │   │       └── index.ts            conecta no RabbitMQ (sem porta HTTP)
-│   ├── web/               site público em Vue: busca, mapa de assentos e compra (só para ver a API em uso)
+│   ├── clicks-worker/     lê os cliques do Kafka
+│   │   └── src/
+│   │       ├── kafka.ts            tópicos e o consumidor (grupo e offset)
+│   │       ├── topics.ts           cria os tópicos
+│   │       └── antibot.ts          avisa quem clica rápido demais
+│   ├── web/               site em Vue: busca, mapa de assentos, compra e a administração em /admin (só para ver a API em uso)
 │   └── venues-service/    serviço de locais (gRPC): o layout de assentos de cada local
 │       └── src/
 │           ├── gen/                código gerado a partir de proto/venues.proto (não edite)
@@ -127,9 +134,10 @@ projeto-ingressos-apis/
 │           ├── venues.handlers.ts  implementa o GetVenue, o GetLayout e o GetSeats do .proto
 │           └── index.ts            sobe o servidor gRPC
 ├── proto/                 contratos .proto, usados por quem chama e por quem responde
-├── compose.yaml           RabbitMQ e Mailpit (servidor de e-mail de teste)
+├── compose.yaml           RabbitMQ, Kafka e Mailpit (servidor de e-mail de teste)
 ├── buf.gen.yaml           diz para onde vai o código gerado a partir do proto/
 ├── benchmarks/            teste REST × gRPC da aula de gRPC (precisa de Go, fora do fluxo do curso)
+├── demos/                 robô que simula a abertura da venda e o replay dos cliques (fora do projeto)
 └── package.json           workspaces e scripts da raiz
 ```
 
@@ -148,6 +156,7 @@ projeto-ingressos-apis/
 | `@bufbuild/buf` + `ts-proto` | geram o código TypeScript a partir do `.proto` |
 | `mercurius` + `graphql` | servidor GraphQL como plugin do Fastify, com o playground GraphiQL em `/graphiql` |
 | `amqplib` | cliente do RabbitMQ: publica e consome mensagens |
+| `@platformatic/kafka` | cliente do Kafka: publica e lê os tópicos |
 | `nodemailer` | envia o e-mail por SMTP |
 | `dataloader` | junta as buscas dos resolvers numa só (evita o N+1) |
 
@@ -158,13 +167,17 @@ Na raiz do repositório:
 | Comando              | O que faz |
 | -------------------- | --------- |
 | `npm run db:migrate` | aplica as migrações pendentes (cria as tabelas na primeira vez) |
-| `npm run db:seed` | cria a admin (Carla: `carla@ingressos.com.br` / `sua-senha`), a compradora (Ana: `ana@exemplo.com` / `sua-senha`) e um parceiro do GraphQL (chave `chave-do-portal`) |
+| `npm run db:seed` | cria a admin (Carla: `carla@ingressos.com.br` / `sua-senha`), a compradora (Ana: `ana@exemplo.com` / `sua-senha`), a conta do robô da demo (`robo@exemplo.com`) e um parceiro do GraphQL (chave `chave-do-portal`) |
 | `npm run db:generate` | gera uma migração nova depois de mudar o `schema.ts` |
 | `npm run dev:events` | sobe a API de eventos em `http://localhost:3000` e reinicia sozinha a cada alteração |
 | `npm run dev:bad` | sobe a API sem padrão em `http://localhost:3001`, para comparar |
 | `npm run dev:venues` | sobe o serviço de locais (gRPC) na porta `50051` |
 | `npm run dev:notifications` | sobe o worker que envia os e-mails das compras |
-| `npm run dev:web` | sobe o site público em `http://localhost:5173` (precisa da `events-api` e do `venues-service`) |
+| `npm run dev:web` | sobe o site em `http://localhost:5173`, com a administração em `/admin` (precisa da `events-api` e do `venues-service`) |
+| `npm run kafka:topics` | cria os tópicos do Kafka |
+| `npm run dev:antibot` | sobe o antibot |
+| `npm run demo:robot` | simula a abertura da venda, com um robô que acelera |
+| `npm run demo:report` | lê todos os cliques desde o início, num grupo novo |
 | `npm run demo:data -w web` | cadastra eventos e setores de demonstração pela API |
 | `npm run proto:generate` | gera de novo o código a partir de `proto/venues.proto` (depois de mudar o contrato) |
 | `npm run typecheck`  | confere os tipos de todos os apps |
@@ -229,6 +242,27 @@ Se o envio falhar, o worker devolve a mensagem (`reject`) e o próprio RabbitMQ 
 
 Se o RabbitMQ não subir na primeira vez com erro no `.erlang.cookie`, rode `docker compose down -v` e suba de novo.
 
+### Os cliques ao vivo (Kafka)
+
+Na abertura de um show disputado, cada clique de quem está logado vai para o tópico `cliques` do Kafka, sem passar pelo banco. Dois grupos leem os mesmos cliques: o painel da Carla e o antibot. Quando alguém passa de 20 cliques em 5 segundos, o antibot publica um aviso no tópico `bloqueios`. A `events-api` lê o aviso e muda o status do usuário para bloqueado no banco, e a compra dele passa a responder 403.
+
+```bash
+npm run db:migrate && npm run db:seed   # cria a conta do robô
+docker compose up -d          # espere uns 10 segundos: o Kafka demora a subir
+npm run kafka:topics          # uma vez só
+npm run dev:venues            # num terminal
+npm run dev:events            # em outro
+npm run dev:web               # em outro
+npm run dev:antibot           # em outro
+npm run demo:robot            # em outro: 45 segundos de venda aberta
+```
+
+Acompanhe em `http://localhost:5173/admin` (login da Carla). Para rodar o robô de novo, desbloqueie a conta dele no painel. Depois, rode `npm run demo:report`: um grupo que não existia lê todos os cliques desde o início.
+
+Para começar do zero: `docker compose rm -sfv kafka`, suba de novo, rode `npm run kafka:topics` e reinicie a `events-api` e o antibot.
+
+> A `events-api` roda com `node --import tsx/esm` em vez de `tsx`: o cliente do Kafka mistura `import` e `require`, e o `tsx` completo carrega duas cópias dele, o que dá erro.
+
 > A `bad-events-api` (porta 3001) usa o mesmo banco e as mesmas regras da `events-api`, mas com rotas que não seguem o REST. Rode os dois `requests.http` lado a lado para comparar.
 
 ## Andamento do curso
@@ -249,5 +283,7 @@ Se o RabbitMQ não subir na primeira vez com erro no `.erlang.cookie`, rode `doc
 | ---- | ---- | ---------------------- |
 | 1 | Message brokers | (só conceito) |
 | 2 | Prática com message brokers | `compose.yaml`, setores, compra com assentos na `events-api` (`GetSeats` no `venues-service`), `apps/notifications-worker` com retry e DLQ |
+| 3 | Event streaming | (só conceito) |
+| 4 | Prática de streaming | Kafka no `compose.yaml`, `clicks/` na `events-api`, `apps/clicks-worker` (antibot), `demos/` (robô e replay) e a administração em `/admin` no site |
 
 As próximas aulas entram nesta tabela conforme forem acontecendo.

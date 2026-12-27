@@ -1,0 +1,16 @@
+{
+  "name": "clicks-worker",
+  "version": "0.1.0",
+  "description": "Lê os cliques do Kafka: antibot",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "topics": "node src/topics.ts",
+    "antibot": "node src/antibot.ts",
+    "build": "tsc",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@platformatic/kafka": "^2.24.0"
+  }
+}

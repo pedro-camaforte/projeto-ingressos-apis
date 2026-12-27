@@ -16,6 +16,8 @@ const envSchema = z.object({
   VENUES_ADDRESS: z.string().default('localhost:50051'),
   // RabbitMQ: recebe as mensagens das compras
   RABBITMQ_URL: z.string().default('amqp://localhost'),
+  // Kafka: recebe os cliques. Em produção são vários brokers, separados por vírgula
+  KAFKA_BROKERS: z.string().default('localhost:9092').transform((value) => value.split(',')),
 })
 
 export const env = envSchema.parse(process.env)
